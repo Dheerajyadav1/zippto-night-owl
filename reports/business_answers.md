@@ -4,11 +4,11 @@ Independent Python checks use the last copy and an alternate timezone parser.
 
 ## Q1. How many delivered orders are there after cleaning (all 16 weeks)?
 
-|     delivered |
-|--------------:|
-| 316981.000000 |
+| delivered   |
+|:------------|
+| 316,981     |
 
-All weeks. All 16 weeks. Count final deliveries. Sets the activity base for pre/post comparisons.
+All weeks. Count final deliveries. Sets the activity base for pre/post comparisons.
 
 Python check passed. Last copy per ID then remove tests and non-deliveries.
 
@@ -18,12 +18,12 @@ SELECT count(*) AS delivered FROM fact_orders;
 
 ## Q2. What is the net GMV (GMV minus refunds) by city since launch? Rank the cities.
 
-| city      |         net_gmv |   position |
-|:----------|----------------:|-----------:|
-| Bengaluru | 32123771.740000 |          1 |
-| Mumbai    | 29164027.490000 |          2 |
-| Gurugram  | 17017372.660000 |          3 |
-| Hyderabad | 16815852.520000 |          4 |
+| city      | net_gmv       | position   |
+|:----------|:--------------|:-----------|
+| Bengaluru | 32,123,771.74 | 1          |
+| Mumbai    | 29,164,027.49 | 2          |
+| Gurugram  | 17,017,372.66 | 3          |
+| Hyderabad | 16,815,852.52 | 4          |
 
 Since launch, IST. Rank sum of gross basket less linked returns by store city. Bengaluru leads net merchandise value.
 
@@ -37,11 +37,11 @@ FROM post_orders GROUP BY city ORDER BY position;
 
 ## Q3. What share of orders since launch are night orders (%)?
 
-|   night_pct |
-|------------:|
-|   16.890391 |
+| night_pct   |
+|:------------|
+| 16.89       |
 
-Since launch, IST. Divide night deliveries by all deliveries. About one in six orders arrives in the night window.
+Since launch, IST. Divide night deliveries by all deliveries. About one in six orders is placed at night.
 
 Python check passed. Count IST hours 0 through 3 after explicit timezone parsing.
 
@@ -52,10 +52,10 @@ FROM post_orders;
 
 ## Q4. What is the average order value (GMV) of night orders and of day orders since launch?
 
-| band   |        aov |
-|:-------|-----------:|
-| Day    | 575.300771 |
-| Night  | 475.075972 |
+| band   | aov    |
+|:-------|:-------|
+| Day    | 575.30 |
+| Night  | 475.08 |
 
 Since launch, IST. Mean gross basket within each band. Smaller night baskets earn less goods margin.
 
@@ -68,12 +68,12 @@ FROM post_orders GROUP BY band ORDER BY band;
 
 ## Q5. What is the on-time % (delivered within the promised minutes) for night and for day orders since launch?
 
-| band   |   on_time_pct |
-|:-------|--------------:|
-| Day    |     66.584016 |
-| Night  |     80.312170 |
+| band   | on_time_pct   |
+|:-------|:--------------|
+| Day    | 66.58         |
+| Night  | 80.31         |
 
-Since launch, IST. Share with elapsed minutes at or below each promise. Night meets its promises more often. Promise lengths differ.
+Since launch, IST. Share with elapsed minutes at or below each promise. Night meets its 15-minute promise more often than day meets its 10-minute promise.
 
 Python check passed. Count rowwise comparisons in each band.
 
@@ -84,10 +84,10 @@ FROM post_orders GROUP BY band ORDER BY band;
 
 ## Q6. What is the contribution margin per order for night and for day orders since launch (net revenue after discounts, minus rider cost, packaging and night store cost, including store-nights with no orders)?
 
-| band   |   cm_per_order |
-|:-------|---------------:|
-| Day    |      97.174278 |
-| Night  |     -21.521775 |
+| band   | cm_per_order   |
+|:-------|:---------------|
+| Day    | 97.17          |
+| Night  | -21.52         |
 
 Since launch, IST. Sum contribution before stores, subtract full calendar expense at night, divide by orders. Night loses money despite positive variable contribution.
 
@@ -102,9 +102,9 @@ FROM post_orders GROUP BY band ORDER BY band;
 
 ## Q7. Which city has the most negative contribution margin per night order?
 
-| city      |   cm_per_order |
-|:----------|---------------:|
-| Hyderabad |     -52.143089 |
+| city      | cm_per_order   |
+|:----------|:---------------|
+| Hyderabad | -52.14         |
 
 Since launch, IST. Rank night contribution after city fixed cost per delivery. Hyderabad has the largest loss per delivery.
 
@@ -121,9 +121,9 @@ GROUP BY city ORDER BY cm_per_order LIMIT 1;
 
 ## Q8. What is the night repeat rate: of customers with at least one night order since launch, what % placed 2 or more?
 
-|   repeat_pct |
-|-------------:|
-|    85.715879 |
+| repeat_pct   |
+|:-------------|
+| 85.72        |
 
 Since launch, IST. Share of unique night buyers with at least two such orders. Repeat is high among adopters. This conditions on buying.
 
@@ -139,10 +139,10 @@ SELECT 100.0*avg((n>=2)::INT) AS repeat_pct FROM buyers;
 
 ## Q9. What is the refund rate (refunded GMV as % of GMV) for night and for day orders since launch?
 
-| band   |   refund_pct |
-|:-------|-------------:|
-| Day    |     1.810398 |
-| Night  |     2.718752 |
+| band   | refund_pct   |
+|:-------|:-------------|
+| Day    | 1.81         |
+| Night  | 2.72         |
 
 Since launch, IST. Divide linked refund amount by gross basket total in each band. A higher share of night basket value is returned.
 
@@ -155,9 +155,9 @@ FROM post_orders GROUP BY band ORDER BY band;
 
 ## Q10. How many duplicate order rows did you remove?
 
-|     removed |
-|------------:|
-| 3702.000000 |
+| removed   |
+|:----------|
+| 3,702     |
 
 All raw rows. All raw events less unique event IDs, including refund copies. ID normalization prevents overstating demand.
 
@@ -169,9 +169,9 @@ SELECT count(*)-count(DISTINCT order_id) AS removed FROM raw_orders;
 
 ## Q11. How many raw rows have timestamps stamped in UTC?
 
-|      utc_rows |
-|--------------:|
-| 102224.000000 |
+| utc_rows   |
+|:-----------|
+| 102,224    |
 
 All raw rows. Count Z suffixes in untouched input. A clock error can shift both launch and cost hour.
 
@@ -183,9 +183,9 @@ SELECT count(*) AS utc_rows FROM raw_orders WHERE utc;
 
 ## Q12. Experiment: how many night orders per assigned user did the free-delivery group and the control group place since launch, and what is the % lift?
 
-|   free_delivery |   control |   lift_pct |
-|----------------:|----------:|-----------:|
-|        0.746706 |  0.650129 |  14.854998 |
+| free_delivery   | control   | lift_pct   |
+|:----------------|:----------|:-----------|
+| 0.746706        | 0.650129  | 14.85      |
 
 Since launch, IST, all assignments. Average counts across all assigned users. Lift uses control as base. The waiver increases order volume. See the user-level margin test.
 

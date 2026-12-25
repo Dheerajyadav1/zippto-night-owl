@@ -8,7 +8,7 @@
       }
     ],
     "filters": "All weeks",
-    "calculation": "All 16 weeks. Count final deliveries.",
+    "calculation": "Count final deliveries.",
     "interpretation": "Sets the activity base for pre/post comparisons.",
     "validation": "PASS | Last copy per ID then remove tests and non-deliveries",
     "sql": "SELECT count(*) AS delivered FROM fact_orders;"
@@ -54,7 +54,7 @@
     ],
     "filters": "Since launch, IST",
     "calculation": "Divide night deliveries by all deliveries.",
-    "interpretation": "About one in six orders arrives in the night window.",
+    "interpretation": "About one in six orders is placed at night.",
     "validation": "PASS | Count IST hours 0 through 3 after explicit timezone parsing",
     "sql": "SELECT 100.0*count(*) FILTER (WHERE band='Night')/count(*) AS night_pct\nFROM post_orders;"
   },
@@ -92,7 +92,7 @@
     ],
     "filters": "Since launch, IST",
     "calculation": "Share with elapsed minutes at or below each promise.",
-    "interpretation": "Night meets its promises more often. Promise lengths differ.",
+    "interpretation": "Night meets its 15-minute promise more often than day meets its 10-minute promise.",
     "validation": "PASS | Count rowwise comparisons in each band",
     "sql": "SELECT band, 100.0*avg(on_time::INT) AS on_time_pct\nFROM post_orders GROUP BY band ORDER BY band;"
   },
