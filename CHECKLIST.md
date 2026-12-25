@@ -10,7 +10,7 @@ Checked items record verified milestones, not an estimated score. See FINAL_AUDI
 - [x] 05 | M4 (20) | Assignment, balance, effects, uncertainty and novelty
 - [x] 06 | M5 (12) | Dashboard, filters, exports and drill-down
 - [x] 07 | Bonus (up to 30) | Day behaviour, backtested forecast and local Q&A
-- [ ] 08 | Cross-cutting | Automated tests including boundaries and reconciliations
+- [x] 08 | Cross-cutting | Automated tests including boundaries and reconciliations
 - [ ] 09 | Report | Analytical PDF and SQL appendix
 - [ ] 10 | M6 (10) | One-page CFO memo
 - [ ] 11 | M7 (8) | Honest AI record and judgment
