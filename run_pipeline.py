@@ -7,6 +7,9 @@ from src.economics import economics
 from src.experiment import experiment
 
 
+from src.audience import audience
+
+
 def main():
     frames, policy = load()
     raw, delivered, refunds = inspect(frames)
@@ -15,6 +18,7 @@ def main():
         answers(db, frames, policy)
         economics(db, policy)
         experiment(db)
+        audience(db)
 
 
 if __name__ == "__main__":
