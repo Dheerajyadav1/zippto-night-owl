@@ -7,7 +7,7 @@ Checked items record verified milestones, not an estimated score. See FINAL_AUDI
 - [x] 02 | M1 | Clean facts, keys, refunds, clocks and assignments
 - [x] 03 | M3 (20) | Twelve SQL answers with independent checks
 - [x] 04 | M2 (18) | Store calendar, contribution, thresholds and scenarios
-- [ ] 05 | M4 (20) | Assignment, balance, effects, uncertainty and novelty
+- [x] 05 | M4 (20) | Assignment, balance, effects, uncertainty and novelty
 - [ ] 06 | M5 (12) | Dashboard, filters, exports and drill-down
 - [ ] 07 | Bonus (up to 30) | Day behaviour, backtested forecast and local Q&A
 - [ ] 08 | Cross-cutting | Automated tests including boundaries and reconciliations

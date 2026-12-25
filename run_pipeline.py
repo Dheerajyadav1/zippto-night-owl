@@ -4,6 +4,9 @@ from src.answers import answers
 from src.economics import economics
 
 
+from src.experiment import experiment
+
+
 def main():
     frames, policy = load()
     raw, delivered, refunds = inspect(frames)
@@ -11,6 +14,7 @@ def main():
     with build(frames, policy, raw, delivered, refunds) as db:
         answers(db, frames, policy)
         economics(db, policy)
+        experiment(db)
 
 
 if __name__ == "__main__":
