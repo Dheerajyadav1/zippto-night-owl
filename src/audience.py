@@ -6,6 +6,7 @@ from .paths import PUB
 
 def audience(db):
     tables = []
+    hours = []
     for location,week,arm,band in product([[],["city"],["city","store_id"]], [[],["wk"]], [[],["arm"]], [[],["band"]]):
         dims = location+week+arm+band
         keys = "".join(k+", " for k in dims)
@@ -19,10 +20,20 @@ def audience(db):
                   sum(list_contains(weeks,first_week+1))::INTEGER AS next_week
            FROM people GROUP BY ALL
         """).df()
+        # Only show hourly CM for cohorts with at least five orders.
+        # Keep sums private and publish just a rounded plotting value.
+        hourly = db.sql(f"""
+           SELECT {keys} hr, round(avg(variable_cm-fixed_cost),2) AS cm_order
+           FROM post_orders GROUP BY ALL HAVING count(*)>=5
+        """).df()
         for key in ["city","store_id","wk","arm","band"]:
             if key not in dims:
                 result[key] = 0 if key=="wk" else "All"
+                hourly[key] = result[key].iloc[0]
+        hours.append(hourly)
         tables.append(result)
+    chart = pd.concat(hours,ignore_index=True).sort_values(["city","store_id","wk","arm","band","hr"])
+    chart.to_parquet(PUB/"hourly.parquet",index=False,compression="zstd")
     df = pd.concat(tables,ignore_index=True).sort_values(["city","store_id","wk","arm","band","first_week"])
     df.to_parquet(PUB/"audience.parquet",index=False,compression="zstd")
 

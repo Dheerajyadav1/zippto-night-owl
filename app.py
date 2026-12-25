@@ -131,17 +131,24 @@ def show_units(z,keys):
     table(display)
 
 
-def units(d,r):
+def units(d,r,f):
     cards([("Before stores",inr(r.variable_cm)),("Store cost",inr(r.fixed_cost)),("Contribution",inr(r.cm))])
     st.caption("Goods margin is 22% of GMV. The discount reduces that margin by 22% of the recorded discount. Fees are added once.")
-    plots = list(figures(d).items())
+    hourly = pd.read_parquet(PUB/"hourly.parquet")
+    if f["city"]=="All":
+        hourly = hourly[hourly.city!="All"]
+    else:
+        hourly = hourly[hourly.city==f["city"]]
+    for key in ["store_id","band","wk","arm"]:
+        hourly = hourly[hourly[key]==f[key]]
+    plots = list(figures(d,hourly).items())
     a,b = st.columns([1.6,1])
     with a:
         chart(*plots[0])
     with b:
         chart(*plots[1])
     chart(*plots[2],"All selected orders. Choose Night to isolate late service.")
-    chart(*plots[3],"An hour carries its share of store-date expense. Closing it may save nothing.")
+    chart(*plots[3],"Hours with fewer than five orders are hidden. Each hour carries its share of store expense. Closing it may save nothing.")
     st.subheader("Stores by contribution per order")
     show_units(summary(d,["city","store_id"]).sort_values("cm_order"),["city","store_id"])
     st.subheader("Night break-even and sensitivity")
@@ -301,10 +308,10 @@ def main():
         if page==pages[0]:
             overview(d,r,c)
         elif page==pages[1]:
-            units(d,r)
+            units(d,r,f)
         else:
             customers(c,r,f)
-        export(summary(d,["city","store_id","wk","band","hr","arm"]),"filtered_economics")
+        export(summary(d,["city","store_id","wk","band","arm"]),"filtered_economics")
     with st.expander("Metric definitions and scope"):
         st.write("Real deliveries only. Night starts at midnight and ends before 04:00 IST. "
                  "Net GMV subtracts linked refunds. AOV uses gross basket. On time includes equality with the promise. "

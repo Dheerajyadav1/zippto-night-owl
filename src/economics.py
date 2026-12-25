@@ -33,7 +33,9 @@ def ledger(db):
     expected = db.sql("SELECT sum(nightly) FROM fact_store_nights").fetchone()[0]
     assert data.fixed_cost.sum()==int(expected*SCALE)
     assert (data.revenue-data.packaging-data.rider==data.variable_cm).all()
-    data.to_parquet(PUB/"ledger.parquet",index=False,compression="zstd")
+    # Retain hour granularity locally. Export only band totals for each selectable slice.
+    grouped = data.groupby(["city","store_id","wk","band","arm"],as_index=False)[ADDITIVE].sum()
+    grouped.to_parquet(PUB/"ledger.parquet",index=False,compression="zstd")
     return data
 
 

@@ -13,7 +13,7 @@ Checked items record verified milestones, not an estimated score. See FINAL_AUDI
 - [x] 08 | Cross-cutting | Automated tests including boundaries and reconciliations
 - [x] 09 | Report | Analytical PDF and SQL appendix
 - [x] 10 | M6 (10) | One-page CFO memo
-- [ ] 11 | M7 (8) | Honest AI record and judgment
+- [x] 11 | M7 (8) | Honest AI record and judgment
 - [ ] 12 | Reproducibility | README and commands
 - [ ] 13 | Structure | Portable code and data separation
 - [ ] 14 | Deployment | Local Git and aggregate-only deployment guide

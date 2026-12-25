@@ -40,17 +40,18 @@ def city_margin(df):
 
 
 def heat(df):
-    h = summary(df,["city","hr"]).pivot(index="city",columns="hr",values="cm_order")
+    z = df if "cm_order" in df else summary(df,["city","hr"])
+    h = z.pivot(index="city",columns="hr",values="cm_order")
     h.columns = [f"{i:02d}:00" for i in h.columns]
     fig = px.imshow(h,aspect="auto",color_continuous_scale=[RED,"#f7f5ed",TEAL],color_continuous_midpoint=0,
                     labels=dict(x="Order hour / IST",y="",color="INR / order"))
     return styled(fig,270)
 
 
-def figures(df):
+def figures(df,hourly=None):
     r = summary(df).iloc[0]
     return {"Revenue to contribution · INR":waterfall(r),"Operating cost shares":cost_mix(r),
-            "City contribution · INR / order":city_margin(df),"Hourly margin · INR / order":heat(df)}
+            "City contribution · INR / order":city_margin(df),"Hourly margin · INR / order":heat(df if hourly is None else hourly)}
 
 
 def save_charts(data,path):
