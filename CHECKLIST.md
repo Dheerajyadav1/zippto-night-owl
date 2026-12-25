@@ -3,7 +3,7 @@
 Checked items record verified milestones, not an estimated score. See FINAL_AUDIT.md for the final gate.
 
 - [x] 00 | Inventory, schema, official definitions and risk review
-- [ ] 01 | M1 (12) | Raw profiling, issue ledger and reconciliation notebook
+- [x] 01 | M1 (12) | Raw profiling, issue ledger and reconciliation notebook
 - [ ] 02 | M1 | Clean facts, keys, refunds, clocks and assignments
 - [ ] 03 | M3 (20) | Twelve SQL answers with independent checks
 - [ ] 04 | M2 (18) | Store calendar, contribution, thresholds and scenarios

@@ -1,0 +1,33 @@
+source,rows,exact_copies,field,dtype,nulls,distinct,key_repeats,values,min,max,q1,median,q3,p99,mean,std,iqr_flags
+customers,42000,0,customer_id,object,0,42000,0.0,,,,,,,,,,
+customers,42000,0,city,object,0,4,,"{""Bengaluru"": 14374, ""Mumbai"": 12641, ""Gurugram"": 7527, ""Hyderabad"": 7458}",,,,,,,,,
+customers,42000,0,signup_date,object,0,400,,,2025-06-30 00:00:00,2026-08-03 00:00:00,,,,,,,
+experiment_assignment,42000,0,customer_id,object,0,42000,0.0,,,,,,,,,,
+experiment_assignment,42000,0,experiment_group,object,0,2,,"{""free_delivery"": 21098, ""control"": 20902}",,,,,,,,,
+experiment_assignment,42000,0,assigned_at,object,0,1,,,2026-09-28 00:00:00,2026-09-28 00:00:00,,,,,,,
+stores,28,0,store_id,object,0,28,0.0,,,,,,,,,,
+stores,28,0,city,object,0,4,,"{""Bengaluru"": 7, ""Mumbai"": 7, ""Gurugram"": 7, ""Hyderabad"": 7}",,,,,,,,,
+stores,28,0,night_enabled,bool,0,2,,"{""true"": 16, ""false"": 12}",,,,,,,,,
+riders,240,0,rider_id,object,0,240,0.0,,,,,,,,,,
+riders,240,0,city,object,0,4,,"{""Bengaluru"": 60, ""Mumbai"": 60, ""Gurugram"": 60, ""Hyderabad"": 60}",,,,,,,,,
+cost_rider_by_hour,24,0,hour,int64,0,24,0.0,,0,23,5.75,11.5,17.25,22.77,11.5,7.0710678118654755,0.0
+cost_rider_by_hour,24,0,rider_cost_per_order,float64,0,3,,,34.0,58.0,34.0,34.0,42.0,58.0,39.333333333333336,9.034555241172479,4.0
+orders,340249,1133,order_id,object,0,336547,3702.0,,,,,,,,,,
+orders,340249,1133,customer_id,object,0,40403,,,,,,,,,,,
+orders,340249,1133,store_id,object,0,28,,,,,,,,,,,
+orders,340249,1133,rider_id,object,0,240,,,,,,,,,,,
+orders,340249,1133,city,object,0,13,,"{""Bengaluru"": 80300, ""Mumbai"": 72839, ""Gurugram"": 42640, ""Hyderabad"": 42111, ""Bombay"": 15687, ""mumbai"": 15577, ""bengaluru "": 11624, ""Bangalore"": 11578, ""BLR"": 11501, ""Gurgaon"": 9228, ""gurugram"": 9088, ""hyderabad "": 9041, ""Hyd"": 9035}",,,,,,,,,
+orders,340249,1133,created_at,object,0,333070,,,2026-08-03 06:00:31,2026-11-23 05:03:47,,,,,,,
+orders,340249,1133,source_system,object,0,2,,"{""app"": 238025, ""legacy_pos"": 102224}",,,,,,,,,
+orders,340249,1133,status,object,0,3,,"{""DELIVERED"": 321328, ""REFUNDED"": 10128, ""CANCELLED"": 8793}",,,,,,,,,
+orders,340249,1133,gmv,float64,0,105242,,,-3166.67,4088.4,362.63,501.25,685.78,1464.2616000000014,538.1031223016083,311.45569195883513,20152.0
+orders,340249,1133,discount,float64,0,5120,,,0.0,75.0,0.0,0.0,0.0,75.0,11.347059917883666,25.337552189320558,59350.0
+orders,340249,1133,delivery_fee,float64,0,3,,,0.0,25.0,15.0,15.0,15.0,25.0,14.239733254175619,4.62203358794688,41147.0
+orders,340249,1133,promo_code,object,280899,2,,"{""SAVE15"": 53726, ""NIGHT15"": 5624}",,,,,,,,,
+orders,340249,1133,promised_minutes,int64,0,2,,,10,15,10.0,10.0,10.0,15.0,10.476048423360538,1.467523882251427,32395.0
+orders,340249,1133,delivered_minutes,float64,18921,24,,,4.0,27.0,7.0,9.0,12.0,18.0,9.436034208036649,3.4469120650849625,1072.0
+orders,340249,1133,is_test,bool,0,2,,"{""false"": 339332, ""true"": 917}",,,,,,,,,
+cost_sheet,1,0,gross_margin_on_goods,float64,0,1,,,0.22,0.22,0.22,0.22,0.22,0.22,0.22,,0.0
+cost_sheet,1,0,packaging_cost_per_order,float64,0,1,,,7.0,7.0,7.0,7.0,7.0,7.0,7.0,,0.0
+cost_sheet,1,0,night_store_cost_per_store_per_night_inr,float64,0,1,,,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0,,0.0
+cost_sheet,1,0,notes,object,0,1,,,,,,,,,,,
