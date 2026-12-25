@@ -2,15 +2,10 @@ from src.profiling import load, inspect
 from src.database import build
 from src.answers import answers
 from src.economics import economics
-
-
 from src.experiment import experiment
-
-
 from src.audience import audience
-
-
 from src.forecasting import extensions
+from src.reporting import report
 
 
 def main():
@@ -23,6 +18,7 @@ def main():
         experiment(db)
         audience(db)
         extensions(db)
+    report()
 
 
 if __name__ == "__main__":
