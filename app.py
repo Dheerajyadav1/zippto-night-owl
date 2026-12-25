@@ -174,6 +174,47 @@ def customers(c,r,f):
     table(c[["first_week","buyers","repeaters","retention"]])
 
 
+    st.subheader("Daytime shopping by night adoption")
+    st.caption("Full 16-week study · All assignments · Two eight-week periods, independent of operational filters.")
+    t = read("daytime")
+    t["adopter"] = t.adopter.map({True:"Night buyer",False:"No night order"})
+    table(t.round(3))
+    st.write("Night buyers started slightly more active. Day order rates converged after launch. "
+             "Self-selection prevents a causal claim about substitution.")
+
+
+def forecast_page():
+    from src.questions import ask, EXAMPLES
+    st.caption("All cities · Both arms · Night only · Assumes unchanged service and pricing")
+    h = read("night_history")
+    f = read("forecast_daily")
+    w = read("forecast_weekly")
+    scores = read("forecast_scores")
+    cards([("Next four weeks",f"{w.orders.sum():,.0f} orders"),("Selected model",scores.model.iloc[0]),
+           ("28-day WAPE",f"{scores.wape_pct.iloc[0]:.2f}%")])
+    series = pd.concat([h.rename(columns={"orders":"Observed","prediction":"One week ahead"}),
+                        f.rename(columns={"orders":"Projection"})])
+    chart("Daily night demand",styled(px.line(series,x="date",y=["Observed","One week ahead","Projection"],
+          color_discrete_sequence=[NAVY,TEAL,"#d68a25"],labels={"value":"Deliveries","variable":"","date":""})))
+    table(w.round(1))
+    st.caption("Monday week starts. Low and high use the 90th percentile of absolute weekly backtest errors. "
+               "Three overlapping four-week folds give limited precision. These are planning ranges.")
+    with st.expander("Rolling validation"):
+        table(scores.round(3))
+        st.write("Smallest 28-day WAPE wins. The seasonal baseline repeats the last seven days. "
+                 "Additive smoothing estimates a level and seven-day cycle. Eight weeks cannot capture yearly patterns.")
+    export(w,"forecast_weekly")
+    st.subheader("Ask the Data")
+    st.caption("Local question matcher · Full post-launch study · No external AI service")
+    q = st.selectbox("Try a question",EXAMPLES)
+    custom = st.text_input("Or type a supported question")
+    message,source = ask(custom or q)
+    with st.chat_message("assistant"):
+        st.write(message)
+        if source:
+            st.code(source,language="sql" if "SELECT" in source else "text")
+
+
 def experiment_page():
     e = read("experiment_effects").set_index("metric")
     checks = read("experiment_checks").iloc[0]
@@ -231,7 +272,7 @@ def quality():
 
 
 def main():
-    pages = ["Executive Overview","Unit Economics","Experiment Analysis","Customer Behaviour","Data Quality & Answers"]
+    pages = ["Executive Overview","Unit Economics","Experiment Analysis","Customer Behaviour","Data Quality & Answers","Forecast & AI Insights"]
     with st.sidebar:
         st.markdown("## Zippto Night Owl")
         st.caption("Late-Night Delivery Intelligence")
@@ -243,6 +284,8 @@ def main():
         experiment_page()
     elif page==pages[4]:
         quality()
+    elif page==pages[5]:
+        forecast_page()
     else:
         data,cube = read_data(tuple((PUB/f).stat().st_mtime_ns for f in ["ledger.parquet","audience.parquet"]))
         f = filters(data)

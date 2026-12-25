@@ -10,6 +10,9 @@ from src.experiment import experiment
 from src.audience import audience
 
 
+from src.forecasting import extensions
+
+
 def main():
     frames, policy = load()
     raw, delivered, refunds = inspect(frames)
@@ -19,6 +22,7 @@ def main():
         economics(db, policy)
         experiment(db)
         audience(db)
+        extensions(db)
 
 
 if __name__ == "__main__":
