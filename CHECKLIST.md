@@ -18,4 +18,4 @@ Checked items record verified milestones, not an estimated score. See FINAL_AUDI
 - [x] 13 | Structure | Portable code and data separation
 - [x] 14 | Deployment | Local Git and aggregate-only deployment guide
 - [x] 15 | Walkthrough | Timed scripts and interview questions
-- [ ] 16 | Final gate | Rebuild, test, launch, inspect, submission description
+- [x] 16 | Final gate | Rebuild, test, launch, inspect, submission description
