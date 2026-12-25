@@ -1,0 +1,210 @@
+[
+  {
+    "id": "Q1",
+    "question": "How many delivered orders are there after cleaning (all 16 weeks)?",
+    "answer": [
+      {
+        "delivered": 316981
+      }
+    ],
+    "filters": "All weeks",
+    "calculation": "All 16 weeks. Count final deliveries.",
+    "interpretation": "Sets the activity base for pre/post comparisons.",
+    "validation": "PASS | Last copy per ID then remove tests and non-deliveries",
+    "sql": "SELECT count(*) AS delivered FROM fact_orders;"
+  },
+  {
+    "id": "Q2",
+    "question": "What is the net GMV (GMV minus refunds) by city since launch? Rank the cities.",
+    "answer": [
+      {
+        "city": "Bengaluru",
+        "net_gmv": 32123771.74,
+        "position": 1
+      },
+      {
+        "city": "Mumbai",
+        "net_gmv": 29164027.49,
+        "position": 2
+      },
+      {
+        "city": "Gurugram",
+        "net_gmv": 17017372.66,
+        "position": 3
+      },
+      {
+        "city": "Hyderabad",
+        "net_gmv": 16815852.52,
+        "position": 4
+      }
+    ],
+    "filters": "Since launch, IST",
+    "calculation": "Rank sum of gross basket less linked returns by store city.",
+    "interpretation": "Bengaluru leads net merchandise value.",
+    "validation": "PASS | Store mapping, match negative rows by suffix and sort net sums",
+    "sql": "SELECT city, sum(gmv-refund) AS net_gmv,\n       rank() OVER (ORDER BY sum(gmv-refund) DESC) AS position\nFROM post_orders GROUP BY city ORDER BY position;"
+  },
+  {
+    "id": "Q3",
+    "question": "What share of orders since launch are night orders (%)?",
+    "answer": [
+      {
+        "night_pct": 16.890390615106547
+      }
+    ],
+    "filters": "Since launch, IST",
+    "calculation": "Divide night deliveries by all deliveries.",
+    "interpretation": "About one in six orders arrives in the night window.",
+    "validation": "PASS | Count IST hours 0 through 3 after explicit timezone parsing",
+    "sql": "SELECT 100.0*count(*) FILTER (WHERE band='Night')/count(*) AS night_pct\nFROM post_orders;"
+  },
+  {
+    "id": "Q4",
+    "question": "What is the average order value (GMV) of night orders and of day orders since launch?",
+    "answer": [
+      {
+        "band": "Day",
+        "aov": 575.3007707278558
+      },
+      {
+        "band": "Night",
+        "aov": 475.07597246361996
+      }
+    ],
+    "filters": "Since launch, IST",
+    "calculation": "Mean gross basket within each band.",
+    "interpretation": "Smaller night baskets earn less goods margin.",
+    "validation": "PASS | Total basket divided by delivery count",
+    "sql": "SELECT band, avg(gmv) AS aov\nFROM post_orders GROUP BY band ORDER BY band;"
+  },
+  {
+    "id": "Q5",
+    "question": "What is the on-time % (delivered within the promised minutes) for night and for day orders since launch?",
+    "answer": [
+      {
+        "band": "Day",
+        "on_time_pct": 66.58401612378188
+      },
+      {
+        "band": "Night",
+        "on_time_pct": 80.31216985311659
+      }
+    ],
+    "filters": "Since launch, IST",
+    "calculation": "Share with elapsed minutes at or below each promise.",
+    "interpretation": "Night meets its promises more often. Promise lengths differ.",
+    "validation": "PASS | Count rowwise comparisons in each band",
+    "sql": "SELECT band, 100.0*avg(on_time::INT) AS on_time_pct\nFROM post_orders GROUP BY band ORDER BY band;"
+  },
+  {
+    "id": "Q6",
+    "question": "What is the contribution margin per order for night and for day orders since launch (net revenue after discounts, minus rider cost, packaging and night store cost, including store-nights with no orders)?",
+    "answer": [
+      {
+        "band": "Day",
+        "cm_per_order": 97.17427785265578
+      },
+      {
+        "band": "Night",
+        "cm_per_order": -21.521774515216578
+      }
+    ],
+    "filters": "Since launch, IST",
+    "calculation": "Sum contribution before stores, subtract full calendar expense at night, divide by orders.",
+    "interpretation": "Night loses money despite positive variable contribution.",
+    "validation": "PASS | Reprice by IST hour, use eligible store count times 56 dates",
+    "sql": "WITH costs AS (SELECT sum(nightly) AS total FROM fact_store_nights)\nSELECT band, (sum(variable_cm) -\n       IF(band='Night', (SELECT total FROM costs), 0))/count(*) AS cm_per_order\nFROM post_orders GROUP BY band ORDER BY band;"
+  },
+  {
+    "id": "Q7",
+    "question": "Which city has the most negative contribution margin per night order?",
+    "answer": [
+      {
+        "city": "Hyderabad",
+        "cm_per_order": -52.14308919185932
+      }
+    ],
+    "filters": "Since launch, IST",
+    "calculation": "Rank night contribution after city fixed cost per delivery.",
+    "interpretation": "Hyderabad has the largest loss per delivery.",
+    "validation": "PASS | Subtract enabled stores times dates and find minimum",
+    "sql": "WITH costs AS (\n SELECT city, sum(nightly) AS total FROM fact_store_nights GROUP BY city\n)\nSELECT city, (sum(variable_cm)-max(total))/count(*) AS cm_per_order\nFROM post_orders JOIN costs USING(city) WHERE band='Night'\nGROUP BY city ORDER BY cm_per_order LIMIT 1;"
+  },
+  {
+    "id": "Q8",
+    "question": "What is the night repeat rate: of customers with at least one night order since launch, what % placed 2 or more?",
+    "answer": [
+      {
+        "repeat_pct": 85.71587867975022
+      }
+    ],
+    "filters": "Since launch, IST",
+    "calculation": "Share of unique night buyers with at least two such orders.",
+    "interpretation": "Repeat is high among adopters. This conditions on buying.",
+    "validation": "PASS | Frequency counts above one divided by active night customers",
+    "sql": "WITH buyers AS (\n SELECT customer_id, count(*) AS n FROM post_orders\n WHERE band='Night' GROUP BY customer_id\n)\nSELECT 100.0*avg((n>=2)::INT) AS repeat_pct FROM buyers;"
+  },
+  {
+    "id": "Q9",
+    "question": "What is the refund rate (refunded GMV as % of GMV) for night and for day orders since launch?",
+    "answer": [
+      {
+        "band": "Day",
+        "refund_pct": 1.8103980846462953
+      },
+      {
+        "band": "Night",
+        "refund_pct": 2.718752410706824
+      }
+    ],
+    "filters": "Since launch, IST",
+    "calculation": "Divide linked refund amount by gross basket total in each band.",
+    "interpretation": "A higher share of night basket value is returned.",
+    "validation": "PASS | Sum negative amounts attached by parent ID",
+    "sql": "SELECT band, 100.0*sum(refund)/sum(gmv) AS refund_pct\nFROM post_orders GROUP BY band ORDER BY band;"
+  },
+  {
+    "id": "Q10",
+    "question": "How many duplicate order rows did you remove?",
+    "answer": [
+      {
+        "removed": 3702
+      }
+    ],
+    "filters": "All raw rows",
+    "calculation": "All raw events less unique event IDs, including refund copies.",
+    "interpretation": "ID normalization prevents overstating demand.",
+    "validation": "PASS | Count repeated IDs in CSV order",
+    "sql": "SELECT count(*)-count(DISTINCT order_id) AS removed FROM raw_orders;"
+  },
+  {
+    "id": "Q11",
+    "question": "How many raw rows have timestamps stamped in UTC?",
+    "answer": [
+      {
+        "utc_rows": 102224
+      }
+    ],
+    "filters": "All raw rows",
+    "calculation": "Count Z suffixes in untouched input.",
+    "interpretation": "A clock error can shift both launch and cost hour.",
+    "validation": "PASS | Count legacy source rows after proving equivalence",
+    "sql": "SELECT count(*) AS utc_rows FROM raw_orders WHERE utc;"
+  },
+  {
+    "id": "Q12",
+    "question": "Experiment: how many night orders per assigned user did the free-delivery group and the control group place since launch, and what is the % lift?",
+    "answer": [
+      {
+        "free_delivery": 0.74670584889563,
+        "control": 0.6501291742416994,
+        "lift_pct": 14.854997818945147
+      }
+    ],
+    "filters": "Since launch, IST, all assignments",
+    "calculation": "Average counts across all assigned users. Lift uses control as base.",
+    "interpretation": "The waiver increases order volume. See the user-level margin test.",
+    "validation": "PASS | Map purchase counts onto assignments and replace missing with zero",
+    "sql": "WITH rates AS (\n SELECT avg(night_orders) FILTER (WHERE arm='free_delivery') AS free_delivery,\n        avg(night_orders) FILTER (WHERE arm='control') AS control\n FROM mart_experiment_users\n)\nSELECT *, 100.0*(free_delivery/control-1) AS lift_pct FROM rates;"
+  }
+]
