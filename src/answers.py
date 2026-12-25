@@ -45,11 +45,11 @@ def replicate(frames, policy):
 
 
 NOTES = [
-    ("All 16 weeks. Count final deliveries.", "Sets the activity base for pre/post comparisons.", "Last copy per ID then remove tests and non-deliveries"),
+    ("Count final deliveries.", "Sets the activity base for pre/post comparisons.", "Last copy per ID then remove tests and non-deliveries"),
     ("Rank sum of gross basket less linked returns by store city.", "Bengaluru leads net merchandise value.", "Store mapping, match negative rows by suffix and sort net sums"),
-    ("Divide night deliveries by all deliveries.", "About one in six orders arrives in the night window.", "Count IST hours 0 through 3 after explicit timezone parsing"),
+    ("Divide night deliveries by all deliveries.", "About one in six orders is placed at night.", "Count IST hours 0 through 3 after explicit timezone parsing"),
     ("Mean gross basket within each band.", "Smaller night baskets earn less goods margin.", "Total basket divided by delivery count"),
-    ("Share with elapsed minutes at or below each promise.", "Night meets its promises more often. Promise lengths differ.", "Count rowwise comparisons in each band"),
+    ("Share with elapsed minutes at or below each promise.", "Night meets its 15-minute promise more often than day meets its 10-minute promise.", "Count rowwise comparisons in each band"),
     ("Sum contribution before stores, subtract full calendar expense at night, divide by orders.", "Night loses money despite positive variable contribution.", "Reprice by IST hour, use eligible store count times 56 dates"),
     ("Rank night contribution after city fixed cost per delivery.", "Hyderabad has the largest loss per delivery.", "Subtract enabled stores times dates and find minimum"),
     ("Share of unique night buyers with at least two such orders.", "Repeat is high among adopters. This conditions on buying.", "Frequency counts above one divided by active night customers"),
@@ -84,7 +84,14 @@ def answers(db, frames, policy):
         result = dict(id=f"Q{i}",question=q,answer=rows,filters=scope,calculation=calc,
                       interpretation=meaning,validation="PASS | "+check,sql=query)
         results.append(result)
-        document.append(f"## Q{i}. {q}\n\n{df.to_markdown(index=False,floatfmt='.6f')}\n\n{scope}. {calc} {meaning}\n\nPython check passed. {check}.\n\n```sql\n{query}\n```")
+        view = df.copy()
+        for key, series in df.items():
+            if pd.api.types.is_integer_dtype(series):
+                view[key] = series.map("{:,}".format)
+            elif pd.api.types.is_float_dtype(series):
+                fmt = "{:,.6f}" if key in ("control","free_delivery") else "{:,.2f}"
+                view[key] = series.map(fmt.format)
+        document.append(f"## Q{i}. {q}\n\n{view.to_markdown(index=False,disable_numparse=True)}\n\n{scope}. {calc} {meaning}\n\nPython check passed. {check}.\n\n```sql\n{query}\n```")
     (REP/"business_answers.md").write_text("\n\n".join(document)+"\n",encoding="utf8")
     (REP/"business_answers.json").write_text(json.dumps(results,indent=2)+"\n")
     flat = pd.DataFrame([{**r,"answer":json.dumps(r["answer"])} for r in results])

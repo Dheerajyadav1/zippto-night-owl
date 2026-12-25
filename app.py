@@ -10,7 +10,7 @@ from src.charts import styled, figures, TEAL, NAVY, RED, BLUE
 
 st.set_page_config(page_title="Zippto Night Owl",page_icon=":material/bedtime:",layout="wide")
 st.markdown("""<style>
-.block-container{padding-top:2.3rem;padding-bottom:2rem;max-width:1550px}
+.block-container{padding-top:4.6rem;padding-bottom:2rem;max-width:1550px}
 h1,h2,h3{letter-spacing:-.03em} h1{font-size:2.05rem}
 [data-testid=stSidebar] h2{color:#fff;font-size:1.6rem;padding-bottom:0}
 [data-testid=stSidebar] [data-testid=stCaptionContainer]{color:#b9ccde}
@@ -20,7 +20,7 @@ h1,h2,h3{letter-spacing:-.03em} h1{font-size:2.05rem}
 [data-testid=stMetricValue]{font-size:clamp(1.15rem,1.7vw,1.85rem);font-weight:650}
 [data-testid=stVerticalBlockBorderWrapper]{border-color:#e0e7ef}
 .kicker{color:#08766b;font:bold 12px Arial;letter-spacing:.13em;text-transform:uppercase}
-.callout{padding:16px 20px;border-radius:9px;border-left:4px solid #087b70;background:#e4f3f0;color:#153d3a}
+.callout{margin-bottom:16px;padding:16px 20px;border-radius:9px;border-left:4px solid #087b70;background:#e4f3f0;color:#153d3a}
 </style>""",unsafe_allow_html=True)
 
 
@@ -102,11 +102,11 @@ def overview(d,r,c):
     share = night.orders.sum()/r.orders
     cards([("Deliveries",f"{r.orders:,.0f}"),("Gross merchandise",inr(r.gmv)),("Net GMV",inr(r.net_gmv))])
     cards([("Basket value",inr(r.aov)),("Contribution",inr(r.cm)),("Per delivery",inr(r.cm_order))])
-    cards([("Night share",f"{share:.2%}"),("Repeat buyers",f"{c.repeaters.sum()/c.buyers.sum():.2%}"),
+    cards([("Night share",f"{share:.2%}"),("Buyer repeat rate",f"{c.repeaters.sum()/c.buyers.sum():.2%}"),
            ("Within promise",f"{r.on_time_pct:.2f}%")])
     if len(night) and night.orders.sum():
         n = summary(night).iloc[0]
-        note(f"Night deliveries contributed <b>{inr(n.cm_order)} per order</b> after {inr(n.fixed_cost)} in store costs. "
+        note(f"Night deliveries contributed <b style='color:{RED if n.cm_order<0 else TEAL}'>{inr(n.cm_order)} per order</b> after {inr(n.fixed_cost)} in store costs. "
              f"Before those costs they earned {inr(n.variable_order)} each.")
     else:
         note(f"This selection contains day orders only. Day contribution was {inr(r.cm_order)} per order.")
@@ -296,7 +296,8 @@ def main():
     else:
         data,cube = read_data(tuple((PUB/f).stat().st_mtime_ns for f in ["ledger.parquet","audience.parquet"]))
         f = filters(data)
-        st.caption("  ·  ".join(f"{k.replace('_',' ').title()} {v or 'All'}" for k,v in f.items()))
+        st.caption("  ·  ".join(f"{name} {value or 'All'}" for name,value in
+                            zip(["City","Store","Band","Week","Group"],f.values())))
         d = select(data,f)
         if not d.orders.sum():
             st.info("No deliveries match this selection. Try another store, band or week.")

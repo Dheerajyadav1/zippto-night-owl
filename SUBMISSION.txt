@@ -1,0 +1,3 @@
+Zippto Night Owl measures late-night delivery profitability and the impact of a randomized fee waiver across four cities.
+Built with Python, DuckDB SQL, Parquet, user-level statistical tests and an interactive Streamlit dashboard.
+Next, test paid delivery in selected stores and track longer-term retention and avoidable operating costs.

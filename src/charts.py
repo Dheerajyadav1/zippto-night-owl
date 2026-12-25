@@ -15,10 +15,11 @@ def styled(fig,height=330):
 
 
 def waterfall(r):
+    rate = (r.revenue-r.fee)/(r.gmv-r.discount)
     fig = go.Figure(go.Waterfall(x=["Goods margin","Promo effect","Delivery fees","Riders",
                                     "Packaging","Stores","Contribution"],
         measure=["relative"]*6+["total"],
-        y=[r.gmv*.22,-r.discount*.22,r.fee,-r.rider,-r.packaging,-r.fixed_cost,0],
+        y=[r.gmv*rate,-r.discount*rate,r.fee,-r.rider,-r.packaging,-r.fixed_cost,0],
         increasing_marker_color=TEAL,decreasing_marker_color=RED,totals_marker_color=NAVY,
         hovertemplate="%{x}<br>INR %{y:,.2f}<extra></extra>"))
     return styled(fig)
