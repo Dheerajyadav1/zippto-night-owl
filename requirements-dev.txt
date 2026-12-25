@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest==9.0.2
+pypdfium2==5.2.0
+nbclient==0.10.2
+ipykernel==7.1.0
