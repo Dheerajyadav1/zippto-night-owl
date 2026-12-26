@@ -126,7 +126,33 @@ def cash(x):
     return f"{x:,.2f}"
 
 
+def benchmark_page(b):
+    t = read("operating_benchmarks")
+    s = read("pricing_scenarios")
+    paid = s[s.arm=="control"].set_index("city").loc[t.city]
+    free = s[s.arm=="free_delivery"].set_index("city")
+    b.start("09    /    Operating benchmarks","Which city merits a paid pilot?",
+            "Eight-week comparison    /    Observed store economics and alternative pricing policies")
+    b.heading(147,"How much of the store bill did orders cover?")
+    b.paragraph(171,"Coverage divides contribution before store expense by the full calendar bill. At 100% a city breaks even. The volume gap holds the observed order mix and store schedule constant.")
+    b.table(212,["Location","Cost covered","Volume gap","Extra orders","Weeks covered"],
+            [[r.city,f"{r.coverage_pct:.1f}%",f"{r.volume_change_pct:.1f}%",f"{r.additional_orders:,.0f}",
+              f"{r.weeks_covered} of {r.weeks_observed}"] for r in t.itertuples()],[1.15,1,1,1,1.15])
+    b.paragraph(365,"Only Bengaluru covered the bill in any individual week. It would need 361 additional orders over the full period. Both Hyderabad and Gurugram would need more than twice their current volumes.")
+    b.heading(435,"What if the delivery price changed for all customers?")
+    b.paragraph(459,"Estimated night contribution after store expense, in INR. Each alternative applies one arm's results to all users in that city. The two alternatives are mutually exclusive.")
+    b.table(496,["Location","Observed","All paid","95% range for paid","All free"],
+            [[r.Index,f"{r.observed_cm:,.0f}",f"{r.scenario_cm:,.0f}",f"{r.low:,.0f} to {r.high:,.0f}",
+              f"{free.loc[r.Index,'scenario_cm']:,.0f}"] for r in paid.itertuples()],
+            [1.1,1,1,1.82,1],size=9,h=22)
+    b.box(L,630,SPAN,64,"#E8F5F1")
+    b.label(L+12,650,"Bengaluru is the strongest candidate. Mumbai remains uncertain.",10.5,GREEN,True)
+    b.paragraph(669,"Only Bengaluru's paid interval stays above zero. A reduced Mumbai footprint warrants a separate test of coverage, staffing expense and displaced orders.",9.5,SPAN-25,L+12)
+    b.paragraph(722,"Multiply each arm's pre-store mean per assignment, including users with no orders, by total city assignments. Deduct the full calendar once. Nominal 95% t intervals capture user sampling error only. The scenario assumes stable user response and capacity, with no spillovers or change in fixed cost.",9.5)
+
+
 def memo(b,n,c,e):
+    paid = read("pricing_scenarios").query("arm=='control'").set_index("city").loc["Bengaluru"]
     b.start("Decision memo   /   CFO","Freeze expansion and end the blanket waiver",
             "To the Chief Financial Officer, Zippto     /     Operating review     /     28 Sep to 22 Nov 2026")
     b.tiles(132,[("Night contribution",f"{n.cm:,.0f} INR",RED),("Loss per order",f"{-n.cm_order:.2f} INR",RED),
@@ -136,7 +162,7 @@ def memo(b,n,c,e):
     b.heading(344,"Three findings drive this decision")
     for y,num,body in [
         (369,"01",f"Stores need {n.break_even_per_night:.2f} deliveries per night at the current mix. The observed {n.orders_per_night:.2f} left INR {abs(n.cm):,.0f} uncovered across 896 store-nights. A shorter window helps only if it reduces actual expense."),
-        (446,"02",f"Bengaluru lost INR {-c.loc['Bengaluru','cm_order']:.2f} per order. Hyderabad and Gurugram lost INR {-c.loc['Hyderabad','cm_order']:.2f} and INR {-c.loc['Gurugram','cm_order']:.2f}. Together the latter two lost INR {-c.loc[['Hyderabad','Gurugram'],'cm'].sum():,.0f}. Closing them may also forfeit repeat business."),
+        (446,"02",f"Bengaluru lost INR {-c.loc['Bengaluru','cm_order']:.2f} per order. Applying its paid group's average to all city assignments implies INR {paid.scenario_cm:,.0f} of contribution over eight weeks (95% interval {paid.low:,.0f} to {paid.high:,.0f}). Validate this scenario at scale. Mumbai's interval crosses zero."),
         (523,"03",f"Free delivery lifted night frequency {e.loc['night_orders','lift_pct']:.2f}% but cut night contribution before store cost by INR {-e.loc['night_cm','difference']:.2f} per assignment (95% interval {e.loc['night_cm','low']:.2f} to {e.loc['night_cm','high']:.2f}). The estimated all-hours change was INR {e.loc['all_cm','difference']:.2f}. Longer-term value remains unknown.")]:
         b.label(L,y+3,num,14,GREEN,True)
         b.paragraph(y+3,body,10.8,SPAN-38,L+38)
@@ -169,7 +195,7 @@ def report():
     b.paragraph(561,f"The fee waiver increased night orders per assigned user by {e.loc['night_orders','lift_pct']:.2f}%. Night contribution before store costs fell by INR {-e.loc['night_cm','difference']:.2f} per user. The data do not establish a lasting retention benefit.")
     b.heading(645,"Decision scope")
     b.paragraph(670,"The assignment randomized the fee offer. Store access and customer adoption were observational. Compare locations on costs that can actually be avoided, and require a measured return before expanding.")
-    b.label(L,756,"02   Audit      03   Answers      04-05   Economics      06-08   Evidence      09   Judgment      10   Memo      11+   SQL",8,GRAY,True)
+    b.label(L,756,"02   Audit      03   Answers      04-05   Economics      06-08   Evidence      09   Pricing      10   Judgment      11   Memo      12+   SQL",8,GRAY,True)
 
     audit = read("data_quality_audit")
     flow = audit[audit.before!=audit.after]
@@ -284,7 +310,8 @@ def report():
     b.paragraph(675,"Train through each origin, then predict future dates. Three complete 28-day folds overlap. The range uses the 90th percentile of absolute weekly errors and has no guaranteed coverage.")
     b.paragraph(732,"The same last week repeats by model design. Update the forecast if prices, coverage or holidays change demand. Eight weeks cannot establish long-run seasonality.",10)
 
-    b.start("09    /    Judgment","What the evidence can support","Controls for interpretation, reproducibility and AI-assisted work")
+    benchmark_page(b)
+    b.start("10    /    Judgment","What the evidence can support","Controls for interpretation, reproducibility and AI-assisted work")
     for y,head,body in [
         (154,"01    Pricing and access",
          "Compare assigned users, including 33,032 without night activity. The fee offer changed night frequency and reduced short-run variable margin. There was no randomized holdout for store availability. A high buyer repeat rate cannot prove long-term incremental retention."),

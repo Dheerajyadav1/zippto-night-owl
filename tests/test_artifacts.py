@@ -4,7 +4,7 @@ from src.paths import PUB, REP
 
 
 def test_report_layout():
-    for path,expected in [("CFO_Memo.pdf",1),("Zippto_Night_Owl_Report.pdf",13)]:
+    for path,expected in [("CFO_Memo.pdf",1),("Zippto_Night_Owl_Report.pdf",14)]:
         with pdf.PdfDocument(REP/path) as doc:
             assert len(doc)==expected
             for page in doc:
