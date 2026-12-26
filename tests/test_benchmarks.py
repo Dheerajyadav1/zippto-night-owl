@@ -44,3 +44,42 @@ def test_operating_weeks_and_extra_demand():
     z = operating_targets(pd.read_parquet(PUB/"ledger.parquet"),by=()).iloc[0]
     assert z.additional_orders == 12965
     assert abs(z.coverage_pct-69.356)<.01
+
+
+
+def test_common_promise_uses_all_deliveries(db):
+    grouped = pd.read_parquet(PUB/"ledger.parquet").groupby("band").sum(numeric_only=True)
+    rows = db.sql("""
+        WITH source AS (
+          SELECT DISTINCT order_id, delivered_minutes FROM raw_orders
+          WHERE status='DELIVERED' AND NOT is_test
+        )
+        SELECT band, count(*), sum(delivered_minutes<=10), sum(delivered_minutes)
+        FROM post_orders JOIN source USING(order_id) GROUP BY band
+    """).fetchall()
+    for band, delivered, ten, minutes in rows:
+        assert grouped.loc[band,"orders"] == delivered
+        assert grouped.loc[band,"minutes_sum"] == minutes
+        assert grouped.loc[band,"within_ten"] == ten
+    assert grouped.loc["Night","within_ten"]==8319
+    assert grouped.loc["Night","on_time_orders"]==23566
+
+
+def test_waiver_threshold_matches_control(db):
+    from src.benchmarks import waiver_benchmark
+    b = waiver_benchmark(db).iloc[0]
+    arms = db.sql("""SELECT arm, avg(night_cm) AS cm, avg(night_orders) AS freq
+                     FROM mart_experiment_users GROUP BY arm""").df().set_index("arm")
+    expected = arms.loc["control","cm"]
+    free_unit = arms.loc["free_delivery","cm"]/arms.loc["free_delivery","freq"]
+    np.testing.assert_allclose(b.needed_orders_per_user*free_unit,expected)
+    np.testing.assert_allclose(b.fee_change,-25*arms.loc["control","freq"])
+    np.testing.assert_allclose(b.fee_change+b.other_variable_change,arms.loc["free_delivery","cm"]-expected)
+    np.testing.assert_allclose(b.needed_lift_pct,66.365996,atol=1e-5)
+
+
+def test_positive_store_needs_no_extra_volume():
+    d = pd.read_parquet(PUB/"ledger.parquet")
+    g = operating_targets(d,by=["store_id"]).set_index("store_id")
+    assert g.loc["SBEN01","additional_orders"]==0
+    assert g.loc["SBEN01","volume_change_pct"]==0

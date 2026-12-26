@@ -2,6 +2,9 @@
 
 The offer raises night frequency by 14.85% but reduces night variable contribution by INR 12.48 per assigned user (95% interval -14.16 to -10.80). Across all hours the estimated contribution change is INR -7.47 (-13.77 to -1.16). Treat offsetting daytime effects as uncertain. Do not scale the blanket waiver.
 
+## Why the fee waiver falls short
+The free arm earned INR 16.25 less in fees per assigned user. Goods margin after rider and packaging charges increased by INR 3.78, leaving a net change of INR -12.48. At the observed free-order contribution, the offer needs 1.082 night orders per assignment to match control, compared with 0.747 observed. That implies 66.37% lift over control. This threshold compares pricing strategies before fixed expenses. It assumes the same contribution on each additional order.
+
 ## Integrity and balance
 The customer and assignment keys match exactly. No missing or duplicate assignments. Control has 20,902 users, free delivery 21,098. There are 4,420 with no deliveries after launch and 33,032 with no night delivery. All stay in the denominator. The hypothesized equal split gives chi-square 0.915, p=0.3389. City composition p=0.4925. Observed night fee exceptions to INR 25 control / 0 free are 0. Delivery records cannot verify whether nonbuyers saw the offer.
 
@@ -41,7 +44,7 @@ Two-sided 95% intervals cover absolute differences. Conversion and repeat use po
 Shared active costs follow order shares. Idle cost is halved across arms then divided by assignments. Allocated outcomes are accounting comparisons conditional on that split. Their nominal intervals ignore allocation dependence. Variable contribution measures incremental pricing economics at unchanged capacity. A fee experiment cannot identify the effect of opening stores or lifetime value. City congestion and spillovers may link users.
 
 ## Novelty
-Volume lift moves from 36.6% in week one to -0.0% in week eight. The change in the weekly treatment gap is -0.0119 orders per user (95% interval -0.0159 to -0.0079). This is consistent with fading novelty. Seasonality or changing participation could also affect the pattern.
+Volume lift moves from 36.6% in week one to -0.03% in week eight. The change in the weekly treatment gap is -0.0119 orders per user (95% interval -0.0159 to -0.0079). This is consistent with fading novelty. Seasonality or changing participation could also affect the pattern.
 
 | period           | metric     |   control |   free_delivery |   difference |   lift_pct |         low |       high |          p | method       |
 |:-----------------|:-----------|----------:|----------------:|-------------:|-----------:|------------:|-----------:|-----------:|:-------------|

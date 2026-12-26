@@ -52,4 +52,35 @@ def publish(db, ledger):
     cols = ["city","orders","nights","orders_per_night","break_even_per_night","coverage_pct",
             "volume_change_pct","additional_orders","cm","weeks_covered","weeks_observed"]
     targets[cols].to_csv(REP/"operating_benchmarks.csv", index=False, float_format="%.6f")
+    waiver_benchmark(db).to_csv(REP/"waiver_benchmark.csv",index=False,float_format="%.10f")
     price_scenarios(db).to_csv(REP/"pricing_scenarios.csv", index=False, float_format="%.6f")
+
+
+
+def waiver_benchmark(db):
+    """Account for the ITT difference in INR per assignment before shared expenses."""
+    arms = db.sql("""
+        WITH fees AS (
+          SELECT customer_id, sum(fee) AS received
+          FROM post_orders WHERE band='Night' GROUP BY customer_id
+        )
+        SELECT arm, count(*) AS users, avg(night_orders) AS orders_per_user,
+               avg(night_cm) AS cm_per_user, avg(coalesce(received,0)) AS fees_per_user,
+               sum(night_cm)/sum(night_orders) AS cm_per_order
+        FROM mart_experiment_users LEFT JOIN fees USING(customer_id)
+        GROUP BY arm
+    """).df().set_index("arm")
+    paid = arms.loc["control"]
+    free = arms.loc["free_delivery"]
+    fee_change = free.fees_per_user - paid.fees_per_user
+    effect = free.cm_per_user - paid.cm_per_user
+    required = paid.cm_per_user / free.cm_per_order
+    return pd.DataFrame([dict(
+        fee_change=fee_change,
+        other_variable_change=effect-fee_change,
+        net_change=effect,
+        free_orders_per_user=free.orders_per_user,
+        needed_orders_per_user=required,
+        observed_lift_pct=100*(free.orders_per_user/paid.orders_per_user-1),
+        needed_lift_pct=100*(required/paid.orders_per_user-1),
+    )])

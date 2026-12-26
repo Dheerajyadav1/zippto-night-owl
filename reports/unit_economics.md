@@ -5,6 +5,8 @@
 |:---------------------|--------------:|--------------:|
 | orders               |   144383.0000 |    29343.0000 |
 | on_time_orders       |    96136.0000 |    23566.0000 |
+| within_ten           |    96136.0000 |     8319.0000 |
+| minutes_sum          |  1317054.0000 |   367210.0000 |
 | nights               |        0.0000 |      896.0000 |
 | gmv                  | 83063651.1800 | 13940154.2600 |
 | refund               |  1503782.7500 |   378998.2800 |
@@ -20,9 +22,11 @@
 | cm_order             |       97.1743 |      -21.5218 |
 | aov                  |      575.3008 |      475.0760 |
 | on_time_pct          |       66.5840 |       80.3122 |
+| ten_min_pct          |       66.5840 |       28.3509 |
+| mean_minutes         |        9.1219 |       12.5144 |
 | refund_pct           |        1.8104 |        2.7188 |
 | variable_order       |       97.1743 |       48.7096 |
-| break_even_orders    |        0.0000 |    42308.0000 |
+| break_even_orders    |      n/a      |    42308.0000 |
 | orders_per_night     |      n/a      |       32.7489 |
 | break_even_per_night |      n/a      |       47.2186 |
 
@@ -38,7 +42,7 @@ All 896 enabled store-nights cost INR 2,060,800.00, including 0 idle. Active cos
 | Mumbai    |     8973 |     430778.42 |    515200.00 |  -84421.58 |      -9.41 |              40.06 |                  47.91 |
 | Bengaluru |    10070 |     497384.28 |    515200.00 |  -17815.72 |      -1.77 |              44.96 |                  46.57 |
 
-## Stores in loss-per-order order
+## Stores ranked by contribution per order, lowest first
 | city      | store_id   |   orders |   variable_cm |   fixed_cost |        cm |   cm_order |   orders_per_night |   break_even_per_night |
 |:----------|:-----------|---------:|--------------:|-------------:|----------:|-----------:|-------------------:|-----------------------:|
 | Hyderabad | SHYD02     |     1240 |      61779.42 |    128800.00 | -67020.58 |     -54.05 |              22.14 |                  46.16 |

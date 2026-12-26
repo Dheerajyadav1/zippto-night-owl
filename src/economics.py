@@ -4,7 +4,7 @@ import pandas as pd
 from .paths import PUB, REP, SCALE
 
 AMOUNTS = ["gmv","refund","discount","fee","revenue","rider","packaging","variable_cm","fixed_cost"]
-ADDITIVE = ["orders","on_time_orders","nights",*AMOUNTS]
+ADDITIVE = ["orders","on_time_orders","within_ten","minutes_sum","nights",*AMOUNTS]
 
 
 def ledger(db):
@@ -12,7 +12,9 @@ def ledger(db):
     sums = ", ".join(f"(sum({k})*{SCALE})::BIGINT AS {k}" for k in AMOUNTS)
     data = db.sql(f"""
         SELECT city,store_id,wk,hr,band,arm,count(*) AS orders,
-               sum(on_time)::BIGINT AS on_time_orders, {sums}
+               sum(on_time)::BIGINT AS on_time_orders,
+               sum(elapsed_minutes<=10)::BIGINT AS within_ten,
+               sum(elapsed_minutes)::BIGINT AS minutes_sum, {sums}
         FROM post_orders GROUP BY ALL ORDER BY city,store_id,wk,hr,arm
     """).df()
     data["nights"] = 0.0
@@ -31,8 +33,10 @@ def ledger(db):
     price = db.sql("SELECT nightly FROM parameters").fetchone()[0]
     data["nights"] = data.fixed_cost / int(price*SCALE)
     expected = db.sql("SELECT sum(nightly) FROM fact_store_nights").fetchone()[0]
-    assert data.fixed_cost.sum()==int(expected*SCALE)
-    assert (data.revenue-data.packaging-data.rider==data.variable_cm).all()
+    if data.fixed_cost.sum() != int(expected*SCALE):
+        raise ValueError("Store allocation failed to reconcile to the complete calendar")
+    if not (data.revenue-data.packaging-data.rider==data.variable_cm).all():
+        raise ValueError("Contribution does not reconcile with revenue and expenses")
     # Retain hour granularity locally. Export only band totals for each selectable slice.
     grouped = data.groupby(["city","store_id","wk","band","arm"],as_index=False)[ADDITIVE].sum()
     grouped.to_parquet(PUB/"ledger.parquet",index=False,compression="zstd")
@@ -51,9 +55,12 @@ def summary(data, by=()):
     z["cm_order"] = z.cm/n
     z["aov"] = z.gmv/n
     z["on_time_pct"] = 100*z.on_time_orders/n
+    z["ten_min_pct"] = 100*z.within_ten/n
+    z["mean_minutes"] = z.minutes_sum/n
     z["refund_pct"] = 100*z.refund/z.gmv.replace(0,np.nan)
     z["variable_order"] = z.variable_cm/n
-    z["break_even_orders"] = np.ceil(z.fixed_cost/z.variable_order.where(z.variable_order>0))
+    positive = z.variable_order.where(z.variable_order>0)
+    z["break_even_orders"] = np.ceil(z.fixed_cost.where(z.fixed_cost>0) / positive)
     z["orders_per_night"] = n/z.nights.replace(0,np.nan)
     z["break_even_per_night"] = z.fixed_cost/z.nights.replace(0,np.nan)/z.variable_order.where(z.variable_order>0)
     return z
@@ -81,6 +88,9 @@ def economics(db, policy):
         t["cm_if_returns_reverse_goods_margin"] = t.cm-policy["gross_margin_on_goods"]*t.refund
         if "cm_order" in t:
             t = t.sort_values("cm_order")
+        # Export exact financial totals to their four-place precision. Ratios retain more digits.
+        for key in AMOUNTS + ["cm","net_gmv","cm_if_returns_reverse_goods_margin"]:
+            t[key] = t[key].map("{:.4f}".format)
         t.to_csv(REP/f"economics_{name}.csv",index=False,float_format="%.10f")
     night_totals = summary(night).iloc[0]
     sensitivity(night_totals).to_csv(REP/"sensitivity.csv",index=False)
@@ -103,7 +113,7 @@ All {counts[0]} enabled store-nights cost INR {counts[2]:,.2f}, including {count
 ## City economics
 {table(cities)}
 
-## Stores in loss-per-order order
+## Stores ranked by contribution per order, lowest first
 {table(stores)}
 
 ## Scenarios, not predictions

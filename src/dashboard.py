@@ -118,3 +118,49 @@ def effect_chart(e):
     fig.update_yaxes(autorange="reversed")
     fig.update_xaxes(title="Change per assigned user before store costs (₹)")
     return fig
+
+
+
+def show_effects(frame):
+    """Use business units for human readers and keep full precision in the export."""
+    names = {
+        "conversion_pct":"Night conversion (%)", "night_orders":"Night orders / user",
+        "repeat_pct":"Two or more night orders (%)", "night_gmv":"Night GMV / user",
+        "night_aov":"Night basket value", "night_cm":"Night contribution / user",
+        "allocated_night_cm":"Night after store cost / user", "all_orders":"All orders / user",
+        "all_gmv":"Total GMV / user", "all_cm":"Total contribution / user",
+        "allocated_all_cm":"Total after store cost / user", "day_orders":"Day orders / user",
+        "day_cm":"Day contribution / user"
+    }
+    records = []
+    for key, label in names.items():
+        r = frame.loc[key]
+        is_pct = key.endswith("_pct")
+        fmt = "{:.3f}".format if "orders" in key else ("{:.2f}".format if is_pct else inr)
+        records.append({
+            "Outcome":label, "Control":fmt(r.control), "Free":fmt(r.free_delivery),
+            "Difference":fmt(r.difference)+(" pp" if is_pct else ""),
+            "95% interval":f"{fmt(r.low)} to {fmt(r.high)}",
+            "Lift":f"{r.lift_pct:+.2f}%" if pd.notna(r.lift_pct) else "—",
+            "p-value":f"{r.p:.3f}" if r.p>=.001 else "<0.001",
+        })
+    st.dataframe(pd.DataFrame(records),hide_index=True,width="stretch",height=496)
+
+
+def waiver_view():
+    m = pd.read_csv(REP/"waiver_benchmark.csv").iloc[0]
+    st.subheader("What would it take for the waiver to pay for itself?")
+    left,right = st.columns([1.25,1])
+    with left:
+        st.markdown("**Contribution change per assigned user**")
+        block = pd.DataFrame({
+            "Component":["Delivery fees","Goods less riding and packing","Net change before stores"],
+            "Free minus control":[inr(m.fee_change),inr(m.other_variable_change),inr(m.net_change)]
+        })
+        st.dataframe(block,hide_index=True,width="stretch")
+    with right:
+        st.markdown("**Orders needed to match control**")
+        st.write(f"The free arm reached **{m.free_orders_per_user:.3f}** night orders per assignment. "
+                 f"It needed **{m.needed_orders_per_user:.3f}**, assuming each extra order earned the same margin.")
+        st.caption(f"Volume lift needed {m.needed_lift_pct:.2f}% · Observed {m.observed_lift_pct:.2f}%")
+    st.caption("This comparison holds store capacity fixed. Operating break-even also charges the full store bill.")

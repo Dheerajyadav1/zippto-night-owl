@@ -30,6 +30,8 @@ def build(frames, policy, raw, delivered, refunds):
             AND sum(refund)=(SELECT sum(refund) FROM fact_refunds)
             AND min(day)=DATE '2026-08-03' AND max(day)=DATE '{END}'
             FROM fact_order_economics""", "Order or refund join")
+    guard("""SELECT count(*)=0 FROM post_orders
+             WHERE promise<>IF(band='Night',15,10)""","Promise windows differ from v1.1")
     guard("""SELECT count(*)=0 FROM fact_order_economics
              WHERE band='Night' AND (NOT post OR fixed_cost IS NULL OR fixed_cost<=0)""", "Eligibility")
     guard("""SELECT count(*)=0 FROM fact_store_nights s

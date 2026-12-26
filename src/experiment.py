@@ -124,6 +124,7 @@ def render(e,w,b,c):
                               labels=dict(period="Launch week",value=title,variable="Group")))
         plots.append(fig.to_html(full_html=False,include_plotlyjs="cdn" if not plots else False,div_id=metric))
     (REP/"experiment_charts.html").write_text('<meta charset="utf-8"><h1>Night outcomes by assignment</h1>'+"".join(plots),encoding="utf8")
+    mechanism = pd.read_csv(REP/'waiver_benchmark.csv').iloc[0]
     a = e.set_index("metric")
     order,cm,all_cm = [a.loc[k] for k in ("night_orders","night_cm","all_cm")]
     weekly = w[w.metric=="orders"].set_index("period")
@@ -131,6 +132,9 @@ def render(e,w,b,c):
     text = f"""# The waiver buys orders at a cost
 
 The offer raises night frequency by {order.lift_pct:.2f}% but reduces night variable contribution by INR {abs(cm.difference):.2f} per assigned user (95% interval {cm.low:.2f} to {cm.high:.2f}). Across all hours the estimated contribution change is INR {all_cm.difference:.2f} ({all_cm.low:.2f} to {all_cm.high:.2f}). Treat offsetting daytime effects as uncertain. Do not scale the blanket waiver.
+
+## Why the fee waiver falls short
+The free arm earned INR {-mechanism.fee_change:.2f} less in fees per assigned user. Goods margin after rider and packaging charges increased by INR {mechanism.other_variable_change:.2f}, leaving a net change of INR {mechanism.net_change:.2f}. At the observed free-order contribution, the offer needs {mechanism.needed_orders_per_user:.3f} night orders per assignment to match control, compared with {mechanism.free_orders_per_user:.3f} observed. That implies {mechanism.needed_lift_pct:.2f}% lift over control. This threshold compares pricing strategies before fixed expenses. It assumes the same contribution on each additional order.
 
 ## Integrity and balance
 The customer and assignment keys match exactly. No missing or duplicate assignments. Control has {c['n_control']:,} users, free delivery {c['n_free']:,}. There are {c['zero_orders']:,} with no deliveries after launch and {c['zero_night']:,} with no night delivery. All stay in the denominator. The hypothesized equal split gives chi-square {c['srm_chi2']:.3f}, p={c['srm_p']:.4f}. City composition p={c['city_p']:.4f}. Observed night fee exceptions to INR 25 control / 0 free are {c['crossover_flags']}. Delivery records cannot verify whether nonbuyers saw the offer.
@@ -149,7 +153,7 @@ Two-sided 95% intervals cover absolute differences. Conversion and repeat use po
 Shared active costs follow order shares. Idle cost is halved across arms then divided by assignments. Allocated outcomes are accounting comparisons conditional on that split. Their nominal intervals ignore allocation dependence. Variable contribution measures incremental pricing economics at unchanged capacity. A fee experiment cannot identify the effect of opening stores or lifetime value. City congestion and spillovers may link users.
 
 ## Novelty
-Volume lift moves from {weekly.loc['1','lift_pct']:.1f}% in week one to {weekly.loc['8','lift_pct']:.1f}% in week eight. The change in the weekly treatment gap is {change.difference:.4f} orders per user (95% interval {change.low:.4f} to {change.high:.4f}). This is consistent with fading novelty. Seasonality or changing participation could also affect the pattern.
+Volume lift moves from {weekly.loc['1','lift_pct']:.1f}% in week one to {weekly.loc['8','lift_pct']:.2f}% in week eight. The change in the weekly treatment gap is {change.difference:.4f} orders per user (95% interval {change.low:.4f} to {change.high:.4f}). This is consistent with fading novelty. Seasonality or changing participation could also affect the pattern.
 
 {w.to_markdown(index=False,floatfmt=".5g")}
 

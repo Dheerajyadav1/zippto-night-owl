@@ -12,6 +12,7 @@ SELECT k.order_id, k.customer_id, k.store_id, k.rider_id, canonical AS city, pla
        placed>=launch AS post, 1+floor((placed::DATE-launch)/7)::INTEGER AS wk,
        gmv::DECIMAL(12,2) AS gmv, discount::DECIMAL(12,2) AS discount, promo_code,
        delivery_fee::DECIMAL(12,2) AS fee, coalesce(refund,0) AS refund,
+       delivered_minutes::INTEGER AS elapsed_minutes, promised_minutes::INTEGER AS promise,
        delivered_minutes<=promised_minutes AS on_time, experiment_group AS arm
 FROM kept k
 JOIN dim_experiment USING(customer_id)

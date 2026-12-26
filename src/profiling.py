@@ -1,7 +1,6 @@
 """Raw checks precede any row removal. No customer-level outputs in reports."""
 import json
 import hashlib
-import numpy as np
 import pandas as pd
 from .paths import RAW, LOCAL, REP, PUB, LAUNCH, END
 
@@ -59,7 +58,13 @@ def load():
         raise FileNotFoundError("Extract the nine v1.1 files directly into Data/ as described in README.md.")
     files = [RAW/(k+".csv") for k in SOURCES] + [RAW/f for f in ("cost_sheet.json","questions.md","README.md")]
     manifest = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
-    (REP/"input_hashes.json").write_text(json.dumps(manifest, indent=2)+"\n")
+    reference = REP/"input_hashes.json"
+    if reference.is_file():
+        expected = json.loads(reference.read_text(encoding="utf8"))
+        changed = [name for name, digest in manifest.items() if expected.get(name)!=digest]
+        require(not changed, "Inputs differ from v1.1. Check original files before reporting: "+", ".join(changed))
+    else:
+        reference.write_text(json.dumps(manifest, indent=2)+"\n",encoding="utf8")
     frames = {k: pd.read_csv(RAW/f"{k}.csv") for k in SOURCES}
     # Inspect text precision before ever coercing money to fixed-point types.
     money = pd.read_csv(RAW/"orders.csv", dtype=str, usecols=["gmv","discount","delivery_fee"])
@@ -125,6 +130,7 @@ def inspect(frames):
     record("Invalid money", bad.sum(), "Sign, zero GMV, excessive discount, nonzero refund fee/discount",
            "Only QA rows violate. Exclude once at test step.", valid=not (bad & ~df.is_test).any())
     require((df.promised_minutes>0).all() and (df.delivered_minutes.dropna()>0).all(), "SLA")
+    require(df.delivered_minutes.dropna().mod(1).eq(0).all(), "Expected whole delivery minutes")
     g = df.loc[delivered,"gmv"]
     q1,q3 = g.quantile([.25,.75])
     record("High or low baskets", (~g.between(q1-1.5*(q3-q1),q3+1.5*(q3-q1))).sum(),

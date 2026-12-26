@@ -1,5 +1,4 @@
 """Create a deployment ZIP from an explicit list, without Git, raw inputs or IDs."""
-from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 from src.paths import ROOT
 
@@ -12,7 +11,7 @@ def build_archive():
     paths += [f"reports/{name}.csv" for name in (
         "business_answers","data_quality_audit","daytime","economics_hours","experiment_balance",
         "experiment_checks","experiment_effects","experiment_weekly","forecast_daily","forecast_scores",
-        "forecast_weekly","night_history","operating_benchmarks","pricing_scenarios")]
+        "forecast_weekly","night_history","operating_benchmarks","pricing_scenarios","waiver_benchmark")]
     paths += ["reports/business_answers.json","reports/CFO_Memo.pdf","reports/Zippto_Night_Owl_Report.pdf"]
     target = ROOT/"Night_Owl_Dashboard.zip"
     staged = target.with_suffix(".staging.zip")

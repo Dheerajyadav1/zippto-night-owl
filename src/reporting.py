@@ -223,9 +223,11 @@ def report():
     b.table(403,["Measure","Night","Day"],[[label,cash(n[key])+suffix,cash(d[key])+suffix] for label,key,suffix in [
         ("Q4    Gross basket / order","aov",""),("Q5    Within promised time","on_time_pct","%"),
         ("Q6    Contribution / order","cm_order",""),("Q9    Returned GMV / gross GMV","refund_pct","%")]], [2.5,1,1])
-    b.paragraph(554,f"Q7   Hyderabad ranked last at INR {cities.cm_order.min():.2f} per night delivery. Q8   {a[7]['answer'][0]['repeat_pct']:.2f}% of 8,968 night buyers placed at least two night orders. This rate excludes nonbuyers.")
-    b.heading(620,"Data controls and the randomized offer")
-    b.paragraph(647,"Q10   Removed 3,702 extra event rows. Q11   Counted 102,224 UTC stamps before any exclusions. Both figures include raw refund and test records.")
+    b.paragraph(539,f"At the same 10-minute cutoff, {n.ten_min_pct:.2f}% of night orders arrived on time versus {d.ten_min_pct:.2f}% by day.",10)
+    b.paragraph(558,"Q5 uses each order's own promise of 15 minutes at night and 10 by day.",10)
+    b.paragraph(584,f"Q7   Hyderabad ranked last at INR {cities.cm_order.min():.2f} per night delivery. Q8   {a[7]['answer'][0]['repeat_pct']:.2f}% of 8,968 night buyers placed at least two night orders. This rate excludes nonbuyers.")
+    b.heading(640,"Data controls and the randomized offer")
+    b.paragraph(661,"Q10   Removed 3,702 extra event rows. Q11   Counted 102,224 UTC stamps before any exclusions. Both figures include raw refund and test records.")
     r = a[11]["answer"][0]
     b.paragraph(706,f"Q12   Night orders per assignment reached {r['free_delivery']:.6f} with the waiver and {r['control']:.6f} in control, a {r['lift_pct']:.2f}% lift. Each of the 12 SQL results matched a separate Pandas replication.")
 
@@ -274,7 +276,8 @@ def report():
     b.table(334,["Outcome","Control","Free","Change","95% interval","p"],rows,[2.5,1,1,1,1.85,.8],h=22,size=9)
     b.paragraph(580,"Conversion rose only 0.35 percentage points and its interval spans zero. More people reached two orders. Changes in basket value are uncertain. AOV divides total GMV by orders and reflects the mix of buyers.")
     b.paragraph(647,"Use proportion z tests with unpooled intervals for rates, Welch tests for means and 2,500 user resamples for AOV. Nominal secondary tests are exploratory. Repeat here includes all assignments, unlike Q8.")
-    b.paragraph(714,"At constant capacity the waiver costs INR 12.48 per assignment in night contribution. Allocated expenses depend on order share. Treat their intervals as descriptive because users share the bill.",10)
+    m = read("waiver_benchmark").iloc[0]
+    b.paragraph(711,f"Per assignment, lost fees of INR {-m.fee_change:.2f} outweighed INR {m.other_variable_change:.2f} in other variable gains. Matching control contribution would need {m.needed_lift_pct:.2f}% more orders at the free arm's unit margin. Observed lift was {m.observed_lift_pct:.2f}%. Shared-cost intervals are descriptive.",10)
 
     b.start("07    /    Engagement","Early gains fade over eight weeks","The fee experiment tests pricing. Comparing adopters with other customers answers a different question.")
     w = wk[(wk.metric=="orders") & wk.period.str.isnumeric()]

@@ -8,6 +8,7 @@ def test_dashboard_navigation():
     assert app.metric[0].value=="173,726"
     comparison = app.dataframe[0].value.set_index("Metric")
     assert comparison.loc["Deliveries"].tolist()==["144,383","29,343","-115,040"]
+    assert comparison.loc["Within 10 minutes","Night"]=="28.35%"
     assert comparison.loc["On time","Night − day"]=="+13.73 pp"
     assert comparison.loc["Contribution / order","Night − day"]=="−₹118.70"
     app.selectbox(key="band").set_value("Day").run()
@@ -38,3 +39,23 @@ def test_restricted_answers():
         assert ask(q)[1]
     assert ask("select customer_id from orders")[1] is None
     assert ask("Which city has the highest night margin?")[1] is None
+
+
+
+def test_dashboard_benchmark_and_drilldown():
+    app = AppTest.from_file(str(ROOT/"app.py"),default_timeout=60).run()
+    app.selectbox(key="city").set_value("Bengaluru").run()
+    app.sidebar.radio[0].set_value("Unit Economics").run()
+    assert not app.exception and not app.error
+    target = next(t.value for t in app.dataframe if "Covered" in t.value.columns)
+    assert target.iloc[0]["Store"]=="SBEN01"
+    app.slider(key="demand").set_value(20).run()
+    app.slider(key="cost").set_value(-20).run()
+    assert any("₹1,84,701.13" in p.value for p in app.markdown)
+    app.selectbox(key="arm").set_value("free_delivery").run()
+    assert not app.slider and not app.exception
+    app.sidebar.radio[0].set_value("Experiment Analysis").run()
+    assert not app.sidebar.selectbox
+    policies = next(t.value for t in app.dataframe if "All paid" in t.value.columns)
+    assert policies.iloc[0]["All paid"]=="₹75,430.20"
+    assert not app.error and not app.exception

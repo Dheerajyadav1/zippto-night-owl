@@ -4,7 +4,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from src.paths import PUB, REP
-from src.dashboard import inr, decision, benchmark_view, price_view, effect_chart
+from src.dashboard import inr, decision, benchmark_view, price_view, effect_chart, show_effects, waiver_view
 from src.audience import select, cohorts
 from src.economics import summary, scenario
 from src.charts import styled, figures, TEAL, NAVY, RED, BLUE
@@ -74,7 +74,7 @@ def reset():
 
 
 def filters(data):
-    st.sidebar.markdown("#### Explore")
+    st.sidebar.markdown("#### Filters")
     city = st.sidebar.selectbox("City",["All",*sorted(data.city.unique())],key="city")
     stores = sorted(data[data.city==city].store_id.unique())
     if st.session_state.get("store_id","All") not in ["All",*stores]:
@@ -86,7 +86,8 @@ def filters(data):
         help="Night: 00:00–03:59 IST. Day: all other hours.")
     week = st.sidebar.selectbox("Launch week",list(range(9)),key="wk",
         format_func=lambda i:f"W{i}  ·  {(pd.Timestamp('2026-09-28')+pd.Timedelta(weeks=i-1)):%d %b}" if i else "All")
-    arm = st.sidebar.selectbox("Experiment group",["All","control","free_delivery"],key="arm")
+    arm = st.sidebar.selectbox("Experiment group",["All","control","free_delivery"],key="arm",
+        format_func={"All":"Both groups","control":"Control · paid","free_delivery":"Free delivery"}.get)
     st.sidebar.button("Reset filters",on_click=reset,width="stretch")
     return dict(city=city,store_id=store,band=band,wk=week,arm=arm)
 
@@ -101,12 +102,15 @@ def compare_bands(d, bands):
     rows = []
     for label,key,fmt in [
         ("Deliveries","orders","count"),("Average basket","aov","money"),
-        ("On time","on_time_pct","rate"),("Refunds / GMV","refund_pct","rate"),
+        ("On time","on_time_pct","rate"),("Within 10 minutes","ten_min_pct","rate"),
+        ("Average minutes","mean_minutes","minutes"),("Refunds / GMV","refund_pct","rate"),
         ("Variable contribution / order","variable_order","money"),
         ("Contribution / order","cm_order","money")]:
         a,b = day[key],night[key]
         if fmt=="money":
             values = [inr(x) for x in (a,b,b-a)]
+        elif fmt=="minutes":
+            values = [f"{a:.2f}",f"{b:.2f}",f"{b-a:+.2f}"]
         elif fmt=="rate":
             values = [f"{a:.2f}%",f"{b:.2f}%",f"{b-a:+.2f} pp"]
         else:
@@ -115,6 +119,8 @@ def compare_bands(d, bands):
     st.subheader("Day vs night")
     st.caption("Night runs from midnight to 04:00 IST. Its 15-minute promise differs from 10 minutes by day. On-time rates measure promise compliance. Deltas use unrounded values and percentage points (pp).")
     table(pd.DataFrame(rows,columns=["Metric","Day","Night","Night − day"]))
+    st.caption(f"Using the same 10-minute cutoff, {night.ten_min_pct:.2f}% of night orders and "
+               f"{day.ten_min_pct:.2f}% of day orders qualified. Q5 uses each order’s promised minutes.")
     st.subheader("What changes contribution per delivery?")
     st.caption("Night minus day, in rupees. Negative bars reduce contribution. Only night service carries the incremental store charge.")
     drivers = pd.DataFrame({
@@ -204,6 +210,9 @@ def units(d,r,f):
     show_units(summary(d,["city","store_id"]).sort_values("cm_order"),["city","store_id"])
     if f["arm"] == "All" and (d.band=="Night").any():
         benchmark_view(d,f)
+    if f["arm"]!="All":
+        st.info("Select both groups to model the full store bill. Group margins above include allocated expense.")
+        return
     st.subheader("Night break-even and sensitivity")
     n = summary(d[d.band=="Night"]).iloc[0]
     if not n.orders:
@@ -212,7 +221,7 @@ def units(d,r,f):
     threshold = f"{n.break_even_orders:,.0f}" if pd.notna(n.break_even_orders) else "No finite volume"
     cards([("Observed orders",f"{n.orders:,.0f}"),("Break-even orders",threshold),
            ("Margin before stores / order",inr(n.variable_order))])
-    st.caption("Scenario only. Basket mix, conversion economics and per-order costs stay constant. Group slices use allocated costs.")
+    st.caption("Scenario only. Basket mix, conversion economics and per-order costs stay constant. Store costs apply to all selected enabled nights.")
     a,b = st.columns(2)
     demand = a.slider("Demand change (%)",-50,100,0,5,key="demand")
     cost = b.slider("Store cost change (%)",-50,50,0,5,key="cost")
@@ -231,13 +240,18 @@ def customers(c,r,f):
     chart("Buyers entering each cohort",styled(px.bar(c,x="first_week",y="buyers",color_discrete_sequence=[TEAL],
           labels={"first_week":"First matching week","buyers":"Customers"})))
     c["retention"] = c.retention.map(lambda v:"Unobserved" if pd.isna(v) else f"{v:.1f}%")
-    table(c[["first_week","buyers","repeaters","retention"]])
+    table(c[["first_week","buyers","repeaters","retention"]].rename(columns={
+        "first_week":"First week","buyers":"Buyers","repeaters":"Repeat buyers","retention":"Active following week"}))
+    export(c,"buyer_cohorts")
 
 
     st.subheader("Daytime shopping by night adoption")
     st.caption("Full 16-week study · All assignments · Two eight-week periods, independent of operational filters.")
     t = read("daytime")
     t["adopter"] = t.adopter.map({True:"Night buyer",False:"No night order"})
+    t.columns = ["Cohort","Users","Pre orders","Pre GMV","Post orders","Post GMV","Order change","GMV change"]
+    for name in ["Pre GMV","Post GMV","GMV change"]:
+        t[name] = t[name].map(inr)
     table(t.round(3))
     st.write("Night buyers started slightly more active. Day order rates converged after launch. "
              "Self-selection prevents a causal claim about substitution.")
@@ -256,7 +270,7 @@ def forecast_page():
                         f.rename(columns={"orders":"Projection"})])
     chart("Daily night demand",styled(px.line(series,x="date",y=["Observed","One week ahead","Projection"],
           color_discrete_sequence=[NAVY,TEAL,"#d68a25"],labels={"value":"Deliveries","variable":"","date":""})))
-    table(w.round(1))
+    table(w.rename(columns={"date":"Week starting","orders":"Projected orders","low":"Low","high":"High"}).round(1))
     st.caption("Monday week starts. Low and high use the 90th percentile of absolute weekly backtest errors. "
                "Three overlapping four-week folds give limited precision. These are planning ranges.")
     with st.expander("Rolling validation"):
@@ -287,16 +301,13 @@ def experiment_page():
          "The conversion interval includes zero.")
     chart("Where the fee waiver changes contribution",effect_chart(e),
           "Free delivery minus control · 95% confidence intervals · The day estimate crosses zero.")
-    price_view()
+    waiver_view()
     st.subheader("Effect per assignment")
     st.caption("Free minus control · 95% intervals on differences · Rates in %, differences in percentage points. "
                "AOV uses total night GMV divided by orders. Negative control means have no reported relative lift.")
-    z = e.reset_index().drop(columns=["n_control","n_free"])
-    z["metric"] = z.metric.str.replace("_"," ").str.replace("cm","contribution").str.title()
-    z["95% interval"] = [f"{l:.4f} to {h:.4f}" for l,h in zip(z.low,z.high)]
-    z["p"] = z.p.map(lambda p:"<0.001" if p<.001 else f"{p:.3f}")
-    table(z[["metric","control","free_delivery","difference","lift_pct","95% interval","p","method"]].round(4))
-    st.caption("Contribution is before shared store costs unless marked allocated. AOV resamples whole users. "
+    show_effects(e)
+    st.caption("Before store costs unless shown otherwise. Conversion and repeat use proportion tests, "
+               "means use Welch tests and basket values use 2,500 whole-user bootstrap samples. "
                "Nominal p < 0.05 is an exploratory signal. Secondary comparisons are unadjusted.")
     st.subheader("Does the effect last?")
     metric = st.radio("Weekly outcome",["orders","margin","conversion"],horizontal=True)
@@ -304,13 +315,21 @@ def experiment_page():
     label = {"orders":"Orders / user","margin":"INR before stores / user","conversion":"Conversion (%)"}[metric]
     chart(label,styled(px.line(g,x="period",y=["control","free_delivery"],markers=True,
           labels={"period":"Launch week","value":label,"variable":"Arm"},color_discrete_sequence=[NAVY,TEAL])))
-    table(w[w.metric==metric].drop(columns=["method","metric"]).round(5))
+    weekly = w[w.metric==metric].drop(columns=["method","metric"]).copy()
+    weekly["period"] = weekly.period.replace({"early":"W1–4 average","late":"W5–8 average","late minus early":"Change between halves"})
+    weekly["p"] = weekly.p.map(lambda v: "<0.001" if v<.001 else f"{v:.3f}")
+    weekly["lift_pct"] = weekly.lift_pct.map(lambda v:"—" if pd.isna(v) else f"{v:+.2f}%")
+    weekly.columns = ["Period","Control","Free","Difference","Lift","95% lower","95% upper","p-value"]
+    with st.expander("Weekly estimates and intervals"):
+        table(weekly.round(4))
+        export(w[w.metric==metric],"weekly_"+metric)
     st.caption("Early and late are four-week averages per person. The final row compares within-person changes across groups.")
     with st.expander("Assignment and baseline checks"):
         st.write(f"Equal allocation test p = {checks.srm_p:.3f}. City mix p = {checks.city_p:.3f}. "
                  f"Fee exceptions = {checks.crossover_flags:.0f}. Maximum absolute standardized difference = {checks.max_abs_smd:.3f}.")
         table(read("experiment_balance").round(4))
     export(e.reset_index(),"experiment_effects")
+    price_view()
 
 
 def quality():
@@ -344,7 +363,7 @@ def main():
         st.markdown("## Zippto Night Owl")
         st.caption("Late-Night Delivery Intelligence")
         page = st.radio("Workspace",pages,label_visibility="collapsed")
-        st.divider()
+        st.markdown("---")
     st.markdown('<div class="kicker">Delivery pilot &nbsp; / &nbsp; 28 Sep – 22 Nov 2026 &nbsp; / &nbsp; IST</div>',unsafe_allow_html=True)
     st.title(page)
     if page==pages[2]:
@@ -356,7 +375,7 @@ def main():
     else:
         data,cube = read_data(tuple((PUB/f).stat().st_mtime_ns for f in ["ledger.parquet","audience.parquet"]))
         f = filters(data)
-        st.caption("  ·  ".join(f"{name} {value or 'All'}" for name,value in
+        st.caption("  ·  ".join(f"{name} {str(value or 'All').replace('_',' ').title()}" for name,value in
                             zip(["City","Store","Band","Week","Group"],f.values())))
         d = select(data,f)
         if not d.orders.sum():
