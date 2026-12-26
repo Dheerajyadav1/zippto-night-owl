@@ -23,10 +23,10 @@ Zippto needed to decide whether to keep grocery stores open from midnight to fou
 |0-2|CFO memo, Executive Overview|State the decision, night loss and fee trade-off.|
 |2-5|reports/data_quality_audit.csv, notebook|Walk through disjoint removals and overlapping flags. Show UTC rollover.|
 |5-8|sql/model.sql, Q2 and Q6|Trace one refund and explain the complete store calendar.|
-|8-10|Unit Economics|Select Night, compare Bengaluru with Hyderabad, drill into a store and move demand to +20%. Reset.|
-|10-14|Experiment Analysis|Explain denominators, balance, intervals, conversion and weekly decay.|
+|8-10|Unit Economics|Select Night, compare Bengaluru with Hyderabad, drill into SBEN01 and move demand to +20%. Reset.|
+|10-14|Experiment Analysis|Show both denominators, balance, frequency lift, the fee gap and weekly decay. Explain why the paid scenario needs a pilot.|
 |14-16|Customer Behaviour|Distinguish Q8 from assigned repeat. Explain selection and missing follow-up.|
-|16-17|Forecast & AI Insights|Show rolling origins and why the forecast repeats. Ask an unsupported question.|
+|16-17|Forecast & Guided Q&A|Show rolling origins and why the forecast repeats. Ask an unsupported question.|
 |17-19|AI_USAGE.md, tests|Explain the actual QA validation error. Run one query and show its independent check.|
 |19-20|CFO memo|Name the decision gate, remaining uncertainty and what evidence would change the decision.|
 
@@ -252,7 +252,7 @@ Slice training strictly before each holdout. The tests rebuild each prediction f
 
 **53. How does Ask the Data work?**
 
-It matches four approved question patterns and reads precomputed tables. For example, midnight leads night demand with 12,281 deliveries. Unsupported or ambiguous input gets an explicit limitation. User text is never sent to SQL or a remote model.
+It recognizes Q1 through Q12, the official question wording and four approved topic patterns. It reads precomputed tables and displays the matching query or metric. For example, midnight leads night demand with 12,281 deliveries. Unsupported or ambiguous input gets an explicit limitation. User text is never sent to SQL or a remote model.
 
 **54. Give a genuine example where AI got something wrong.**
 
@@ -261,6 +261,28 @@ The generated audit first rejected all excessive discounts, halting on QA record
 **55. How would you know if the recommendation should change?**
 
 A paid pilot should cover the full scheduled cost and preserve service quality. Track repeat behavior after the incentive ends. Strong incremental lifetime contribution or a verifiable reduction in fixed cost could justify wider coverage. Avoid projecting the unchanged-policy forecast into a new pricing scheme.
+
+### Using the benchmarks in a decision
+
+**56. Why pick Bengaluru when all cities lost money?**
+
+Bengaluru covered 96.54% of its store bill and broke even in three of eight weeks. It needs about 3.58% more orders at the same mix, or 361 whole orders in eight weeks. Coverage and growth use different denominators. Divide the shortfall by the total bill to get 3.46% uncovered. Divide it by current pre-store contribution to get the 3.58% growth requirement. Only SBEN01 finished above zero, by just ₹637. The margin of safety is small.
+
+**57. Where does the 66.37% lift threshold come from?**
+
+Control earned about ₹40.30 per assigned user before stores. The free arm earned about ₹37.26 per order. Divide the first number by the second to get about 1.082 orders per user. Compare this with 0.6501 in control. The required increase exceeds the measured 14.85%. This holds free-order economics constant and answers a different question from store break-even.
+
+**58. How can you defend an all-paid estimate if some people actually had free delivery?**
+
+In Bengaluru, calculate the average pre-store contribution of the 7,119 users assigned to pay, keeping zeroes. Multiply it by all 14,374 assigned users and subtract ₹5,15,200 for 224 store-nights. The result is a modeled ₹75,430 surplus. The same calculation with the other arm represents a universal waiver. Weight the two results by 7,119 and 7,255 respectively, then divide by 14,374. This recovers the observed ₹17,816 loss.
+
+**59. Does the Bengaluru interval guarantee a profit?**
+
+No. The nominal 95% interval of ₹42,428 to ₹1,08,432 reflects sampling uncertainty in the paid arm's user average, scaled to the city and reduced by the known store cost. It assumes unchanged behavior and capacity. It excludes future shocks and has no adjustment for choosing among four cities. Mumbai's corresponding interval crosses zero. Test the recommendation before expanding.
+
+**60. Why keep two service metrics and leave some targets blank?**
+
+Q5 compares each delivery with its own promise. Night met a 15-minute promise 80.31% of the time. At the same 10-minute cutoff used by day, night reached only 28.35% against 66.58% by day. A fair comparison needs a common standard. The same principle applies to cost coverage. Combining all-hours orders with only night charges inflates utilization. A single experiment arm or a single hour represents only a share of that bill, so it cannot establish a whole-store threshold.
 
 ## Rapid follow-ups and mistakes to avoid
 

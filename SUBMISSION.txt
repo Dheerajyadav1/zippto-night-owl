@@ -1,3 +1,3 @@
-Zippto Night Owl measures late-night delivery profitability and the impact of a randomized fee waiver across four cities.
-Built with Python, DuckDB SQL, Parquet, user-level statistical tests and an interactive Streamlit dashboard.
-Next, test paid delivery in selected stores and track longer-term retention and avoidable operating costs.
+Zippto Night Owl finds a ₹21.52 loss per late-night delivery across four cities. Free delivery lifted orders per assigned user by 14.85% but cut night contribution before store costs by ₹12.48 per user.
+Python, DuckDB SQL and Parquet power a Streamlit dashboard, 12 validated business answers and a randomized experiment analysis covering 42,000 users.
+Next, test paid delivery in Bengaluru, verify avoidable store costs and track longer-term retention.

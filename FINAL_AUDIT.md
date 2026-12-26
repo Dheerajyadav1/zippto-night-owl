@@ -1,41 +1,43 @@
-# Final assessment audit
+# Release verification
 
-**Local verification, 25 December 2026.** The v1.1 build is ready for review. No GitHub publication, hosted deployment or assessment submission was performed.
+**27 December 2026 · Local review of v1.1**
 
-## Acceptance evidence
+All seven mandatory areas have local evidence in the [assessment checklist](CHECKLIST.md). The project remains on this computer. No deployment, repository publication or submission took place.
 
-|Area|Observed check|
+## Reproduction
+
+|Check|Result|
 |---|---|
-|M1 · Data quality|Nine input SHA-256 values matched the original workspace inventory. All four notebook code cells executed in a local Jupyter kernel. Profile, issue ledger and count bridge generated.|
-|M2 · Unit economics|16 enabled stores times 56 dates equals 896 nights. All had orders. The full cost of INR 2,060,800 reconciled by store-date. Synthetic two-night fixture includes one idle date.|
-|M3 · Business answers|All 12 DuckDB queries executed. Python independently reproduced all numerical rows using the last equivalent copy, explicit offsets, store cities and direct calendar multiplication.|
-|M4 · Experiment|42,000 distinct assignments. Control 20,902 and waiver 21,098. All 4,420 zero-delivery users retained. No unmatched real assignments or observed fee exceptions. The randomization unit stays the user.|
-|M5 · Dashboard|Local loopback health endpoint returned ok. Inspected Executive Overview and Unit Economics in Chrome. Corrected a partly covered date line and verified the corrected overview. AppTest navigated all six pages and exercised city, store, week, band, group, reset and empty state.|
-|M6 · Decision memo|ReportLab generated exactly one memo page. It contains the decision, three numerical arguments, uncertainty, risks and a proposed four-week gate.|
-|M7 · AI judgment|AI_USAGE.md identifies the QA guard error, independent checks, privacy refinement and outstanding human judgments. The report includes an AI review section.|
-|Bonuses|Daytime comparison includes nonbuyers. Rolling-origin forecast uses historical prefixes. The restricted matcher answered all four approved examples and declined unsupported input.|
-|Documentation|README, model dictionary, local Git history, deployment instructions, 55 interview questions, timed walkthrough and three-line submission description prepared.|
+|Source integrity|All nine SHA-256 digests match the [original manifest](reports/input_hashes.json). Local rebuilds use the original files and stop on changed input.|
+|Runtime|Python 3.12.10 on Windows, virtual environment, inherited PYTHONPATH cleared. `python -m pip check` found no broken requirements.|
+|Rebuild|Ran `python run_pipeline.py` from the nine supplied files. The build produced the DuckDB model, Parquet extracts, SQL results, charts, experiment and forecast tables, analytical PDF and CFO memo.|
+|Test suite|**34 passed in 21.92 seconds** with `python -m pytest -q`. Includes 12 separately parameterized SQL checks, a synthetic idle shift and checks for misleading partial thresholds.|
+|Code checks|Ruff lint and formatting checks passed across all 22 Python files.|
+|PDF review|14 report pages and one standalone memo page. Text extraction and page counts passed. Rendered and inspected the pages, including revised business and experiment tables. No clipping or missing glyphs were visible. Poppler warned about system mappings for Symbol and ArialUnicode. The files use Helvetica and Courier with INR labels.|
+|Earlier clean install|During the 25 December review, a separate Python 3.12 environment installed the pinned packages with pip, rebuilt the project and executed all four notebook code cells in a local kernel. This revision used the project environment with Ruff added for development.|
+|Candidate materials|60 numbered questions, timed script and three submission lines totaling 454 characters including the final newline.|
 
-## Reproduction and tests
+## Numerical evidence
 
-- Created a separate Python 3.12.10 virtual environment via the Windows launcher and installed requirements-dev.txt with pip. Cleared inherited PYTHONPATH. pip check reported no broken requirements.
-- Ran python run_pipeline.py from the nine existing raw files using that clean environment. The two rebuilt PDFs were unchanged from the inspected versions. PDF pages were rendered with Poppler and inspected visually. Poppler reported missing system mappings for Symbol and ArialUnicode. The report uses Helvetica and Courier with INR labels. No missing glyphs or overflow were visible.
-- Ran python -m pytest -q in the clean environment. **25 passed in 15.53 seconds.** Tests cover UTC and launch edges, exact time bands, duplicate and refund integrity, source keys, charges, experiment denominators, all 12 answers, release privacy, forecast training prefixes, dashboard navigation and PDF structure. Fixtures never enter source data.
-- First Streamlit AppTest run including imports took 4.239 seconds and the cached Night filter rerun took 0.210 seconds in one local measurement. These are local application timings. Browser/network and hosted performance can differ.
-- Compared every one of 704 store-week-band-arm totals with DuckDB. The filtered SBEN01 / Bengaluru / week 1 / Night / control selection returned 162 orders. Switching to SBEN06 produced an empty state. Reset restored 173,726 deliveries.
-- The three published Parquets total 145,961 bytes. Financial cells have at least 55 orders. Hourly chart values suppress fewer than five orders. No customer, order or rider keys appear in these extracts. Git tracking checks found no Data/, processed/, virtual environment, secrets file or private database. Pattern checks found no obvious API keys, private key headers, customer/order ID values or workstation paths in tracked text. These are scope-limited checks.
+- **Delivered population.** From 340,249 raw events, remove 3,702 duplicate rows, 900 test events, 10,005 linked returns and 8,661 cancellations, in that order. This leaves 316,981 deliveries. The 102,224 UTC flags are counted before exclusions.
+- **Twelve answers.** All DuckDB queries matched the stored results and a separate Pandas calculation. The replication keeps the last equivalent event, uses explicit time offsets, joins store cities and calculates the calendar by multiplication. The CSV, guided answers and SQL references agree.
+- **Financial bridge.** After launch, INR 97,003,805.44 gross less INR 1,882,781.03 in returns gives INR 95,121,024.41 net GMV. Day and night contribution sum to INR 13,398,800.3296. Night contribution before stores was INR 1,429,286.5704. Deducting INR 2,060,800 across 16 stores and 56 nights yields INR −631,513.4296. There were zero idle nights in the pilot. The synthetic test verifies charges on an empty date.
+- **Operating threshold.** The observed 29,343 night deliveries cover 69.36% of store charges. At unchanged unit economics, 42,308 deliveries are needed. Outputs omit night operating thresholds on all-hours, day-only, hourly and individual-arm summaries. For each city, the tests check the first whole order count that covers cost.
+- **Experiment.** 20,902 control and 21,098 free assignments, including 4,420 people with no deliveries and 33,032 with no night delivery. No observed night fee exceptions. Frequency rose 14.85% and night contribution before stores fell INR 12.48 per assignment, with a 95% interval from −14.16 to −10.80. Check the [test design and weekly results](reports/experiment_analysis.md) before interpreting secondary outcomes.
+- **Pricing and service.** Weighting paid and waiver scenarios by actual assignments recovers each city's observed contribution. Only Bengaluru's paid estimate has a positive lower endpoint. The night on-time numerator is 23,566 under the official 15-minute promise and 8,319 under a common ten-minute cutoff. Both use 29,343 deliveries.
+- **Forecast and cohort checks.** The day comparison retains nonbuyers. Forecast tests reconstruct each prediction using the training prefix. Seasonal naive achieved 5.39% WAPE over the 28-day horizon and projects 14,152 night orders at unchanged policy. Smoothing leads at seven days. The three long validation windows overlap.
 
-## Financial and statistical cross-checks
+## Dashboard and packaging
 
-- 340,249 events minus 3,702 repeats, 900 tests, 10,005 refund events and 8,661 cancellations leave 316,981 delivered orders across both periods. The 102,224 UTC count precedes all exclusions.
-- Post-launch GMV INR 97,003,805.44 less INR 1,882,781.03 in returns gives INR 95,121,024.41 net GMV. Day and night contribution sum to INR 13,398,800.3296.
-- Night contribution before stores INR 1,429,286.5704 less INR 2,060,800 gives INR -631,513.4296. Night CM per order -21.52 and day +97.17. These are contribution figures before unprovided overhead.
-- Night orders per assigned user 0.746706 free versus 0.650129 control. Relative lift 14.85%. Night contribution before stores changed by INR -12.48 per assignment, 95% interval -14.16 to -10.80. Allocated group comparisons also reconcile to the network loss but are descriptive.
-- Seasonal naive won the 28-day backtest at 5.39% WAPE and projects 14,152 under unchanged policy. Smoothing leads at seven days. Time ordering is tested. The three overlapping long folds provide limited uncertainty evidence.
+- The loopback health endpoint returned `ok`. The six pages passed Streamlit AppTest. Filters exercised city, store, week, band, arm, scenario controls and reset. Bengaluru / SBEN01 / week 1 / Night / control returned 162 deliveries. SBEN06 returned an empty view. Reset restored 173,726 deliveries.
+- All 704 store-week-band-arm cells reconciled to DuckDB for counts, GMV, refunds, contribution and on-time deliveries. The experiment page preserves both full assignment groups. Guided Q&A handled four example topics, all 12 original questions and IDs, and rejected unsupported input.
+- Extracted the 32-file dashboard ZIP into a separate folder. Verified the imported app module came from that folder. All six pages ran without access to a local project database or raw files in the extraction. Initial AppTest execution including imports took 4.990 seconds. Switching to Night took 0.313 seconds and showed 29,343 orders and INR −21.52 per order. These are single local measurements, excluding browser rendering and network latency.
+- The previous version's overview and economics pages were inspected in Chrome on 25 December. The current Windows session did not yield a usable Chrome screenshot. The latest visual layout, mobile behavior and cloud response times still need a browser review.
+- Three aggregate Parquets total 150,133 bytes. The smallest financial cell contains 55 orders. Hourly values suppress groups smaller than five and present only rounded contribution per order. No customer, order or rider IDs appear in the extracts. Tracked files exclude raw inputs, private processing outputs, virtual environments and secrets files. A limited text scan found no obvious access keys, private key headers or workstation paths. These checks do not guarantee anonymity.
 
-## Limitations and outstanding actions
+## Remaining decisions
 
-1. Confirm how Finance treats refunded merchandise and which store costs actually disappear on closure. The cost-sheet headline and alternative refund sensitivity are shown separately.
-2. Only the fee offer was randomized. Eight weeks cannot prove long-term retention or the causal effect of opening stores. Multiple secondary tests are exploratory. Operational slices are descriptive.
-3. Published data are grouped, with small-hour suppression. Review the current snapshot and redistribution permissions before public sharing. Use the release snapshot instead of pushing earlier development history, which contains finer hourly aggregates. The app requires no keys. GitHub, Streamlit Cloud, mobile browsers and submission-portal behavior have not been tested externally.
-4. Review the AI record, rehearse the walkthrough and decide on publication and submission. These actions remain with the candidate. No external release has been authorized.
+1. Confirm refund recovery and which operating costs would disappear on closure. Reversing 22% of refunded GMV would increase the night loss to INR 24.36 per order.
+2. Only fee policy was randomized. City estimates assume unchanged user response and capacity. Their nominal intervals omit structural change and multiple comparisons. Validate the proposed Bengaluru pilot and measure retention over a longer period.
+3. Confirm permission to redistribute derived content. Earlier private commits contain finer hourly aggregates. Keep the genuine development history and review sharing separately from the hosting snapshot. Follow [deployment instructions](DEPLOYMENT.md) only after authorization.
+4. Verify the candidate portal's actual deadline. The [event page](https://acciojob.com/aiopen) shows Round 2 through 27 December. The [rules](https://acciojob.com/aiopen/rules) list submission at 11:59 PM on 26 December. The portal and external live link have not been verified. The candidate still needs to rehearse and complete the walkthrough.

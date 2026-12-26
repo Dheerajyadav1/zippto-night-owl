@@ -3,9 +3,9 @@
 
 AccioJob India AI Open · Round 2 · Data Analyst (Gen AI)
 
-**Decision.** Freeze expansion, end the blanket fee waiver and retest paid delivery in Bengaluru. Pilot a smaller Mumbai footprint if operationally feasible. Review closure in Hyderabad and Gurugram only where nightly costs are avoidable.
+**Freeze expansion and end the blanket fee waiver.** Retest paid delivery in Bengaluru. Pilot a smaller Mumbai footprint if operationally feasible. Review closure in Hyderabad and Gurugram only where nightly costs are avoidable.
 
-[Analytical report](reports/Zippto_Night_Owl_Report.pdf) · [CFO memo](reports/CFO_Memo.pdf) · [12 SQL answers](reports/business_answers.md) · [Experiment](reports/experiment_analysis.md) · [Audit](reports/data_quality_report.md) · [Walkthrough](INTERVIEW_PREPARATION.md)
+[Decision benchmarks](BENCHMARKS.md) · [Analytical report](reports/Zippto_Night_Owl_Report.pdf) · [CFO memo](reports/CFO_Memo.pdf) · [12 SQL answers](reports/business_answers.md) · [Experiment](reports/experiment_analysis.md) · [Audit](reports/data_quality_report.md) · [Walkthrough](INTERVIEW_PREPARATION.md)
 
 ## What the data show
 
@@ -19,6 +19,17 @@ AccioJob India AI Open · Round 2 · Data Analyst (Gen AI)
 |Next four weeks at unchanged policy|14,152 projected night orders, based on a seasonal naive model|
 
 The waiver increased frequency but showed no clear conversion improvement. The estimated change in all-hours variable contribution was INR -7.47 per assigned user (95% interval -13.77 to -1.16). Eight weeks cannot establish long-term retention or the causal effect of opening stores.
+
+## How to review the decision
+
+|Question|Evidence|What to check|
+|---|---|---|
+|Can stores cover the night shift?|[Break-even by city](reports/operating_benchmarks.csv)|Bengaluru covered 96.54% of the bill and broke even in three of eight weeks. Only SBEN01 covered its costs over the full period.|
+|Did free delivery pay for itself?|[Fee benchmark](reports/waiver_benchmark.csv)|The offer needed 66.37% lift at the observed free-order margin to match control.|
+|Where should paid delivery be tested?|[Pricing scenarios](reports/pricing_scenarios.csv)|Bengaluru's modeled eight-week contribution is +₹75,430. Mumbai's interval spans zero. These estimates assume stable capacity and behavior.|
+|Did nights deliver faster?|[Service measures](reports/economics_bands.csv)|Q5 compares promises of different lengths. With a common ten-minute target, night reached 28.35% versus 66.58% by day.|
+
+Start with the memo, then open the dashboard's Executive Overview. Choose a city to see store benchmarks. Experiment Analysis always keeps both arms. Data Quality & Answers contains the original wording, answers, SQL, independent checks and PDF downloads.
 
 ## Run locally on Windows
 
@@ -46,7 +57,7 @@ No API key or database server is required. The app uses the project environment'
 
 ### Rebuild from raw data
 
-Use the [official v1.1 ZIP](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797833337810-zippto_night_owl_v1.1.zip) supplied with the brief. Extract its nine files directly into **Data/** with that capitalization. The existing assessment workspace already has them. Do not replace those originals. A fresh checkout needs the six CSVs named in the [dictionary](DATA_DICTIONARY.md), cost_sheet.json, questions.md and README.md. The included questions.md specifies all 12 questions. Compare checksums to [the original manifest](reports/input_hashes.json) before rebuilding. The pipeline refreshes that manifest.
+Use the [official v1.1 ZIP](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797833337810-zippto_night_owl_v1.1.zip) supplied with the brief. Extract its nine files directly into **Data/** with that capitalization. The existing assessment workspace already has them. Do not replace those originals. A fresh checkout needs the six CSVs named in the [dictionary](DATA_DICTIONARY.md), cost_sheet.json, questions.md and README.md. The included questions.md specifies all 12 questions. The pipeline checks all nine hashes against [the original manifest](reports/input_hashes.json) before rebuilding. A difference stops the run to protect this release's accounting assumptions. Restore the original files or explicitly revalidate a new data version.
 
 ```powershell
 python run_pipeline.py
@@ -79,6 +90,7 @@ flowchart LR
 |src/profiling.py, notebooks/|Source profiles, checks and exclusion bridge|
 |sql/model.sql, src/database.py|Validated dimension joins, exact amounts, cost allocation, assignment mart|
 |sql/business_questions/, src/answers.py|Twelve standalone DuckDB queries and independent Python validation|
+|src/benchmarks.py, src/dashboard.py|Observed cost coverage, pricing alternatives, confidence intervals and executive charts|
 |src/economics.py, src/charts.py|Reusable summaries, sensitivity grid and interactive financial figures|
 |src/experiment.py|NumPy, SciPy and Statsmodels inference at user level|
 |src/audience.py, aggregates/|Grouped ledger, exact filtered counts and suppressed hourly chart values|
@@ -101,6 +113,17 @@ python -c "import duckdb,pathlib; db=duckdb.connect('processed/night.duckdb', re
 - Active store-date costs follow orders. An idle night stays in its city, store and week and splits equally over four hours and two arms. Recompute ratios after summing. Hours and arms describe allocations. Only genuinely removable costs are savings.
 - Group filters describe operational slices. Inference deliberately uses both full assignment arms. Unconditional repeat means at least two night orders among all assignments. Q8 measures repeat among active night buyers. Dashboard repeat applies to the selected band.
 - Assignment balance, per-user Welch tests, proportion tests, 2,500 whole-user bootstrap draws for AOV and paired changes over time are documented in the experiment report. Shared store costs do not change with the fee offer at constant capacity.
-- [Daytime comparisons](reports/daytime.md) are observational. [Forecast ranges](reports/forecast.md) use overlapping backtest errors. The local matcher supports four approved question patterns and sends no data externally.
+- [Daytime comparisons](reports/daytime.md) are observational. [Forecast ranges](reports/forecast.md) use overlapping backtest errors. The local matcher supports four example topics, all twelve official questions and their IDs and sends no data externally.
+
+## Verification and packaging
+
+```powershell
+ruff check src tests app.py run_pipeline.py package_dashboard.py
+ruff format --check src tests app.py run_pipeline.py package_dashboard.py
+python package_dashboard.py
+git archive --format=zip --output=Zippto_Night_Owl_Release.zip HEAD
+```
+
+The packaging script writes Night_Owl_Dashboard.zip from an explicit list of runtime assets. Run the final command from a Git checkout after committing the reviewed version. It bundles the tracked files at HEAD, including SQL, tests, analysis code and documentation. The snapshot omits history. Both packages exclude private records. Nothing is published.
 
 See [deployment](DEPLOYMENT.md), [AI judgment](AI_USAGE.md), [rubric checklist](CHECKLIST.md) and [final audit](FINAL_AUDIT.md).
