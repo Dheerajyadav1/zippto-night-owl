@@ -113,3 +113,4 @@ At constant basket, fee mix and unit variable cost, contribution turns nonnegati
 """
     (REP/"unit_economics.md").write_text(body,encoding="utf8")
     print("Calendar reconciliation:",counts)
+    return df

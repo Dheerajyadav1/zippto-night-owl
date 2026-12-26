@@ -4,6 +4,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from src.paths import PUB, REP
+from src.dashboard import inr, decision, benchmark_view, price_view, effect_chart
 from src.audience import select, cohorts
 from src.economics import summary, scenario
 from src.charts import styled, figures, TEAL, NAVY, RED, BLUE
@@ -21,6 +22,14 @@ h1,h2,h3{letter-spacing:-.03em} h1{font-size:2.05rem}
 [data-testid=stVerticalBlockBorderWrapper]{border-color:#e0e7ef}
 .kicker{color:#08766b;font:bold 12px Arial;letter-spacing:.13em;text-transform:uppercase}
 .callout{margin-bottom:16px;padding:16px 20px;border-radius:9px;border-left:4px solid #087b70;background:#e4f3f0;color:#153d3a}
+.decision{padding:24px 28px;background:#112943;color:#fff;border-radius:15px;margin:0 0 5px}
+.eyebrow{letter-spacing:.13em;color:#80dfd2;font-weight:700;font-size:.73rem}
+.decision-title{font-size:clamp(1.15rem,2vw,1.7rem);font-weight:670;line-height:1.25;letter-spacing:-.02em;margin:.5rem 0 1.2rem}
+.decision-body{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;border-top:1px solid #40566d;padding-top:15px}
+.decision-body small,.explain{font-size:.88rem;color:#cad8e8}
+.decision-body strong{display:block;font-size:clamp(1.2rem,1.8vw,1.65rem);font-weight:630;font-variant-numeric:tabular-nums}
+.explain{margin-top:14px}
+@media(max-width:760px){.decision-body{grid-template-columns:1fr}.decision{padding:18px}}
 </style>""",unsafe_allow_html=True)
 
 
@@ -31,18 +40,6 @@ def read_data(stamp):
 
 def read(name):
     return pd.read_csv(REP/f"{name}.csv")
-
-
-def inr(x):
-    if pd.isna(x):
-        return "—"
-    whole,dec = f"{abs(x):.2f}".split(".")
-    suffix = whole[-3:]
-    head = whole[:-3]
-    while head:
-        suffix = head[-2:]+","+suffix
-        head = head[:-2]
-    return ("−" if x<0 else "")+"₹"+suffix+"."+dec
 
 
 def cards(items):
@@ -84,7 +81,9 @@ def filters(data):
         st.session_state["store_id"]="All"
     store = st.sidebar.selectbox("Store",["All",*stores],disabled=city=="All",key="store_id",
                                  help="Choose a city to drill down to stores.")
-    band = st.sidebar.selectbox("Hour band",["All","Night","Day"],key="band")
+    band = st.sidebar.selectbox("Order comparison",["All","Night","Day"],key="band",
+        format_func={"All":"Compare day & night","Night":"Night only","Day":"Day only"}.get,
+        help="Night: 00:00–03:59 IST. Day: all other hours.")
     week = st.sidebar.selectbox("Launch week",list(range(9)),key="wk",
         format_func=lambda i:f"W{i}  ·  {(pd.Timestamp('2026-09-28')+pd.Timedelta(weeks=i-1)):%d %b}" if i else "All")
     arm = st.sidebar.selectbox("Experiment group",["All","control","free_delivery"],key="arm")
@@ -97,29 +96,81 @@ def line(z,y,label):
         labels={"wk":"Week since launch",y:label,"band":"Band"},color_discrete_map={"Day":BLUE,"Night":TEAL}))
 
 
-def overview(d,r,c):
+def compare_bands(d, bands):
+    day, night = bands.loc["Day"], bands.loc["Night"]
+    rows = []
+    for label,key,fmt in [
+        ("Deliveries","orders","count"),("Average basket","aov","money"),
+        ("On time","on_time_pct","rate"),("Refunds / GMV","refund_pct","rate"),
+        ("Variable contribution / order","variable_order","money"),
+        ("Contribution / order","cm_order","money")]:
+        a,b = day[key],night[key]
+        if fmt=="money":
+            values = [inr(x) for x in (a,b,b-a)]
+        elif fmt=="rate":
+            values = [f"{a:.2f}%",f"{b:.2f}%",f"{b-a:+.2f} pp"]
+        else:
+            values = [f"{a:,.0f}",f"{b:,.0f}",f"{b-a:+,.0f}"]
+        rows.append([label,*values])
+    st.subheader("Day vs night")
+    st.caption("Night runs from midnight to 04:00 IST. Its 15-minute promise differs from 10 minutes by day. On-time rates measure promise compliance. Deltas use unrounded values and percentage points (pp).")
+    table(pd.DataFrame(rows,columns=["Metric","Day","Night","Night − day"]))
+    st.subheader("What changes contribution per delivery?")
+    st.caption("Night minus day, in rupees. Negative bars reduce contribution. Only night service carries the incremental store charge.")
+    drivers = pd.DataFrame({
+        "Goods margin":bands.revenue-bands.fee, "Delivery fees":bands.fee,
+        "Rider cost":-bands.rider, "Packaging":-bands.packaging,
+        "Store cost":-bands.fixed_cost}).div(bands.orders,axis=0)
+    gap = (drivers.loc["Night"]-drivers.loc["Day"]).sort_values()
+    fig = px.bar(x=gap.values,y=gap.index,orientation="h",text=gap.values)
+    fig.update_traces(marker_color=[RED if x<0 else TEAL for x in gap],
+                      texttemplate="%{text:+.2f}",textposition="outside",cliponaxis=False,
+                      hovertemplate="%{y}: ₹%{x:+.2f}<extra></extra>")
+    pad = max(gap.abs().max()*.22,1)
+    styled(fig,245).update_xaxes(title=None,range=[min(0,gap.min())-pad,max(0,gap.max())+pad])
+    fig.update_yaxes(title=None)
+    st.plotly_chart(fig,theme=None,width="stretch",config={"displayModeBar":False})
+    city = summary(d,["city","band"]).pivot(index="city",columns="band",values="cm_order")
+    city["Night − day"] = city.Night-city.Day
+    st.subheader("Contribution per delivery by city")
+    table(city.sort_values("Night").map(inr).rename_axis("City").reset_index())
+    export(city.reset_index(),"city_comparison_inr_per_order")
+
+
+def overview(d,r,c,f):
     night = d[d.band=="Night"]
     share = night.orders.sum()/r.orders
-    cards([("Deliveries",f"{r.orders:,.0f}"),("Gross merchandise",inr(r.gmv)),("Net GMV",inr(r.net_gmv))])
-    cards([("Basket value",inr(r.aov)),("Contribution",inr(r.cm)),("Per delivery",inr(r.cm_order))])
-    cards([("Night share",f"{share:.2%}"),("Buyer repeat rate",f"{c.repeaters.sum()/c.buyers.sum():.2%}"),
-           ("Within promise",f"{r.on_time_pct:.2f}%")])
+    bands = summary(d,["band"]).set_index("band")
+    both = len(bands)==2 and bands.orders.min()>0
     if len(night) and night.orders.sum():
-        n = summary(night).iloc[0]
-        note(f"Night deliveries contributed <b style='color:{RED if n.cm_order<0 else TEAL}'>{inr(n.cm_order)} per order</b> after {inr(n.fixed_cost)} in store costs. "
-             f"Before those costs they earned {inr(n.variable_order)} each.")
+        n = bands.loc["Night"]
+        decision(n,bands.loc["Day"] if both else None,f)
     else:
         note(f"This selection contains day orders only. Day contribution was {inr(r.cm_order)} per order.")
+    cards([("Deliveries",f"{r.orders:,.0f}"),("Contribution / order",inr(r.cm_order)),
+           ("On time",f"{r.on_time_pct:.2f}%"),("Buyer repeat rate",f"{c.repeaters.sum()/c.buyers.sum():.2%}")])
+    with st.expander("Sales and order mix"):
+        cards([("Gross merchandise",inr(r.gmv)),("Net GMV",inr(r.net_gmv)),("Basket value",inr(r.aov))])
+        cards([("Contribution",inr(r.cm)),("Night share",f"{share:.2%}")])
+    if both:
+        compare_bands(d,bands)
+        with st.expander("Detailed sales by period and city"):
+            show_units(bands.reset_index(),["band"])
+            show_units(summary(d,["city","band"]),["city","band"])
+    else:
+        st.subheader("City performance")
+        show_units(summary(d,["city"]),["city"])
+    if night.orders.sum():
+        benchmark_view(d,f)
+    if d.wk.nunique()==1:
+        return
+    st.subheader("Weekly trends")
     weekly = summary(d,["wk","band"]).sort_values("wk")
     a,b = st.columns(2)
     with a:
         chart("Delivered orders",line(weekly,"orders","Orders"),"Monday to Sunday · IST")
     with b:
         chart("Contribution per order",line(weekly,"cm_order","INR per delivery"),"Includes allocated store cost")
-    st.subheader("Day and night")
-    show_units(summary(d,["band"]),["band"])
-    st.subheader("City performance")
-    show_units(summary(d,["city"]),["city"])
 
 
 def show_units(z,keys):
@@ -151,6 +202,8 @@ def units(d,r,f):
     chart(*plots[3],"Hours with fewer than five orders are hidden. Each hour carries its share of store expense. Closing it may save nothing.")
     st.subheader("Stores by contribution per order")
     show_units(summary(d,["city","store_id"]).sort_values("cm_order"),["city","store_id"])
+    if f["arm"] == "All" and (d.band=="Night").any():
+        benchmark_view(d,f)
     st.subheader("Night break-even and sensitivity")
     n = summary(d[d.band=="Night"]).iloc[0]
     if not n.orders:
@@ -232,6 +285,9 @@ def experiment_page():
     note(f"Free delivery lifted night orders per user by <b>{e.loc['night_orders','lift_pct']:.2f}%</b>. "
          f"Night contribution before store costs fell by <b>{inr(-e.loc['night_cm','difference'])}</b> per assignment. "
          "The conversion interval includes zero.")
+    chart("Where the fee waiver changes contribution",effect_chart(e),
+          "Free delivery minus control · 95% confidence intervals · The day estimate crosses zero.")
+    price_view()
     st.subheader("Effect per assignment")
     st.caption("Free minus control · 95% intervals on differences · Rates in %, differences in percentage points. "
                "AOV uses total night GMV divided by orders. Negative control means have no reported relative lift.")
@@ -262,6 +318,10 @@ def quality():
     cards([("Raw events",f"{audit.before.max():,}"),("Delivered",f"{audit.after.iloc[-1]:,}"),
            ("Duplicate rows",f"{audit.loc[audit.issue=='Duplicate events','affected'].item():,}")])
     st.caption("Official scopes are fixed. Only the removals below are additive.")
+    left,right = st.columns(2)
+    for col,label,file in [(left,"CFO memo","CFO_Memo.pdf"),(right,"Analytical report","Zippto_Night_Owl_Report.pdf")]:
+        if (REP/file).exists():
+            col.download_button(label,(REP/file).read_bytes(),file,"application/pdf",icon=":material/download:")
     table(audit[audit.before!=audit.after][["issue","before","affected","after"]])
     with st.expander("All audit checks"):
         table(audit)
@@ -279,13 +339,13 @@ def quality():
 
 
 def main():
-    pages = ["Executive Overview","Unit Economics","Experiment Analysis","Customer Behaviour","Data Quality & Answers","Forecast & AI Insights"]
+    pages = ["Executive Overview","Unit Economics","Experiment Analysis","Customer Behaviour","Data Quality & Answers","Forecast & Guided Q&A"]
     with st.sidebar:
         st.markdown("## Zippto Night Owl")
         st.caption("Late-Night Delivery Intelligence")
         page = st.radio("Workspace",pages,label_visibility="collapsed")
         st.divider()
-    st.markdown('<div class="kicker">Operations &nbsp; / &nbsp; 28 Sep – 22 Nov 2026 &nbsp; / &nbsp; IST</div>',unsafe_allow_html=True)
+    st.markdown('<div class="kicker">Delivery pilot &nbsp; / &nbsp; 28 Sep – 22 Nov 2026 &nbsp; / &nbsp; IST</div>',unsafe_allow_html=True)
     st.title(page)
     if page==pages[2]:
         experiment_page()
@@ -307,7 +367,7 @@ def main():
         r = summary(d).iloc[0]
         c = cohorts(cube,f)
         if page==pages[0]:
-            overview(d,r,c)
+            overview(d,r,c,f)
         elif page==pages[1]:
             units(d,r,f)
         else:
