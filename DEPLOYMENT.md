@@ -1,6 +1,14 @@
-# GitHub and Streamlit Community Cloud
+# Zippto Night Owl deployment
 
-The project is local. Publishing, deployment and submission require the owner's explicit approval. There is no live URL yet.
+[Open the dashboard](https://codingpatient-zippto-night-owl.static.hf.space/index.html) or visit the [Hugging Face Space](https://huggingface.co/spaces/codingpatient/zippto-night-owl). The public Static Space runs the Streamlit app in the visitor's browser through Stlite. The private GitHub repository is independent of the Space. GitHub organization permissions are unnecessary for this deployment.
+
+## Rebuild the public dashboard
+
+1. Follow the Python 3.12 setup in [README.md](README.md) and run `python -m pytest`. From the project root, run `python package_space.py` to rebuild the dashboard ZIP and `tmp/Night-Owl-Static/index.html`.
+2. Review the asset list in `package_dashboard.py`. All embedded code, aggregate extracts, reports and PDFs are public. Keep raw data, credentials and local database files out of the bundle.
+3. Preview the result with `python -m http.server 8765 --bind 127.0.0.1 --directory tmp/Night-Owl-Static`. Open [the local preview](http://127.0.0.1:8765/index.html). The browser downloads Python and chart libraries on the first visit, which can take about a minute. Both PDF downloads are available during startup.
+4. To publish an approved update, open the Space, choose **Files** → **Add file** → **Upload files**, and upload only the generated `index.html` to the root of `main`. Review the selected file and commit the update. Changes in GitHub do not automatically redeploy the Space.
+5. Open the [public dashboard](https://codingpatient-zippto-night-owl.static.hf.space/index.html) in a private window. Check for 173,726 deliveries. Select **Night only** and confirm 29,343 deliveries and −₹21.52 contribution per order. Choose **Reset filters** and verify both **Compare day & night** and 173,726 deliveries return.
 
 ## Release checks
 
@@ -19,7 +27,9 @@ Get-ChildItem -Force tmp/release-review
 
 5. For the hosting copy, initialize a deployment repository on main in the reviewed folder, inspect the staged list and label the commit as a deployment snapshot. After owner approval create an empty GitHub repository, add its URL as origin and push main. Use the account's normal Git credential manager. Never include credentials in the remote URL.
 
-## Deploy after approval
+## Optional Streamlit Community Cloud deployment
+
+This option requires a separate GitHub authorization. Leave it unused if the requested permissions exceed the approved scope.
 
 1. Sign in at [Streamlit Community Cloud](https://share.streamlit.io/) with access to the reviewed GitHub repository.
 2. Choose **Create app** and select the option for an existing app. Select the repository and branch **main**. The entrypoint is **app.py** at the repository root.

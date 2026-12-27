@@ -89,8 +89,11 @@ def export(df, name):
 
 
 def reset():
-    for key in ["city", "store_id", "band", "wk", "arm", "demand", "cost"]:
-        st.session_state.pop(key, None)
+    # Explicit values also reset the visible dropdowns in browser-hosted Streamlit.
+    for key in ("city", "store_id", "band", "arm"):
+        st.session_state[key] = "All"
+    for key in ("wk", "demand", "cost"):
+        st.session_state[key] = 0
 
 
 def filters(data):

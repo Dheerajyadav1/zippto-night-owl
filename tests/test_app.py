@@ -36,6 +36,9 @@ def test_dashboard_navigation():
     assert "No deliveries" in app.info[0].value
     app.sidebar.button[0].click().run()
     assert app.metric[0].value == "173,726"
+    for key in ("city", "store_id", "band", "arm"):
+        assert app.selectbox(key=key).value == "All"
+    assert app.selectbox(key="wk").value == 0
     app.selectbox(key="band").set_value("Night").run()
     assert app.metric[0].value == "29,343" and app.metric[1].value == "−₹21.52"
     assert app.metric[3].value == "85.72%"

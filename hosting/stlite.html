@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zippto Night Owl · Late-Night Delivery Intelligence</title>
+<meta name="description" content="An interactive analysis of night delivery contribution, demand and free delivery across four cities.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://files.pythonhosted.org" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.16.0/build/stlite.css">
+<style>
+html,body,#root{margin:0;height:100%;width:100%}
+#intro{position:fixed;inset:0;z-index:999;background:#112943;color:#fff;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;overflow:auto}
+#intro section{max-width:630px;padding:32px}
+#intro h1{letter-spacing:-.04em;font-size:clamp(32px,6vw,54px);line-height:1.1;margin:12px 0 22px}
+#intro b{color:#82e8d7;letter-spacing:.15em;font-size:13px}
+#intro p{color:#d3e3f1;margin:12px 0}
+#intro a{display:inline-block;border:1px solid #547292;color:#fff;font-weight:600;padding:9px 16px;text-decoration:none;border-radius:8px;margin:12px 9px 8px 0}
+#intro a:hover,#intro a:focus{background:#23536b}
+#intro progress{accent-color:#5ddec4;width:100%;height:7px;margin:12px 0}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="intro"><section>
+<b>ZIPPTO &nbsp; / &nbsp; NIGHT OWL</b>
+<h1>Late-night delivery intelligence</h1>
+<p>Four cities &nbsp; · &nbsp; 56 nights &nbsp; · &nbsp; 29,343 night deliveries</p>
+<progress aria-label="Loading dashboard"></progress>
+<p id="load-status" aria-live="polite">Loading the interactive dashboard in your browser. The first visit downloads Python and the chart libraries. You can read the findings while it loads.</p>
+<a id="memo" download="CFO_Memo.pdf">CFO memo</a>
+<a id="report" download="Zippto_Night_Owl_Report.pdf">Full report</a>
+<a id="view" href="#root">Show loading details</a>
+<noscript>Enable JavaScript to use the interactive dashboard.</noscript>
+</section></div>
+<script type="module">
+const data=__DATA__;
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+for(const [id,key] of [['memo','CFO_Memo.pdf'],['report','Zippto_Night_Owl_Report.pdf']]){
+  document.getElementById(id).href=URL.createObjectURL(new Blob([bytes(data['reports/'+key])],{type:'application/pdf'}));
+}
+const intro=document.getElementById('intro');
+const root=document.getElementById('root');
+const loadStatus=document.getElementById('load-status');
+document.getElementById('view').onclick=e=>{e.preventDefault();intro.remove()};
+const reveal=new MutationObserver(()=>{
+ if(root.querySelector('[data-testid="stMetric"],[data-testid="stException"],[data-testid="stAlert"],[data-testid="stDataFrame"]') || root.innerText.includes("Executive Overview")){
+   intro.remove();reveal.disconnect();clearTimeout(timer);
+ }
+});
+reveal.observe(root,{subtree:true,childList:true});
+const timer=setTimeout(()=>{
+ loadStatus.innerText='Still loading the dashboard. The first visit can take a minute on slower connections. You can open either PDF while you wait.';
+},45000);
+try{
+ const {mount}=await import("https://cdn.jsdelivr.net/npm/@stlite/browser@1.16.0/build/stlite.js");
+ const files=Object.fromEntries(Object.entries(data).map(([path,b64])=>[path,{data:bytes(b64)}]));
+ mount({entrypoint:"app.py",files,requirements:["plotly==6.5.0"],streamlitConfig:__CONFIG__,disableProgressToasts:true},root);
+}catch(err){
+ clearTimeout(timer);
+ loadStatus.innerText='The dashboard could not load. Please refresh the page or use the PDFs below. '+err.message;
+ document.querySelector('progress')?.remove();
+}
+</script>
+</body></html>

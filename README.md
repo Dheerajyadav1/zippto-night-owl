@@ -3,6 +3,8 @@
 
 AccioJob India AI Open · Round 2 · Data Analyst (Gen AI)
 
+[Open the live dashboard](https://codingpatient-zippto-night-owl.static.hf.space/index.html) · No sign-in required. The first visit can take about a minute. The CFO memo and full report are available while the app loads.
+
 **Freeze expansion and end the blanket fee waiver.** Retest paid delivery in Bengaluru. Pilot a smaller Mumbai footprint if operationally feasible. Review closure in Hyderabad and Gurugram only where nightly costs are avoidable.
 
 [Decision benchmarks](BENCHMARKS.md) · [Analytical report](reports/Zippto_Night_Owl_Report.pdf) · [CFO memo](reports/CFO_Memo.pdf) · [12 SQL answers](reports/business_answers.md) · [Experiment](reports/experiment_analysis.md) · [Audit](reports/data_quality_report.md) · [Walkthrough](INTERVIEW_PREPARATION.md)
@@ -53,7 +55,7 @@ The committed aggregate extracts and reports are sufficient. Run the following a
 streamlit run app.py
 ```
 
-No API key or database server is required. The app uses the project environment's Plotly bundle. Standalone HTML chart exports under reports use the Plotly CDN and require connectivity. The PDFs work offline. No external app has been published.
+No API key or database server is required. The local app uses the project environment's Plotly bundle. Standalone HTML chart exports under reports use the Plotly CDN and require connectivity. The PDFs work offline.
 
 ### Rebuild from raw data
 
@@ -118,12 +120,12 @@ python -c "import duckdb,pathlib; db=duckdb.connect('processed/night.duckdb', re
 ## Verification and packaging
 
 ```powershell
-ruff check src tests app.py run_pipeline.py package_dashboard.py
-ruff format --check src tests app.py run_pipeline.py package_dashboard.py
-python package_dashboard.py
+ruff check src tests app.py run_pipeline.py package_dashboard.py package_space.py
+ruff format --check src tests app.py run_pipeline.py package_dashboard.py package_space.py
+python package_space.py
 git archive --format=zip --output=Zippto_Night_Owl_Release.zip HEAD
 ```
 
-The packaging script writes Night_Owl_Dashboard.zip from an explicit list of runtime assets. Run the final command from a Git checkout after committing the reviewed version. It bundles the tracked files at HEAD, including SQL, tests, analysis code and documentation. The snapshot omits history. Both packages exclude private records. Nothing is published.
+The packaging script builds `Night_Owl_Dashboard.zip` from an explicit list of runtime assets and embeds those files in `tmp/Night-Owl-Static/index.html`. Run the final command after committing the reviewed version. It bundles the tracked files at HEAD, including SQL, tests, analysis code and documentation. The snapshot omits history. These commands only build local files.
 
 See [deployment](DEPLOYMENT.md), [AI judgment](AI_USAGE.md), [rubric checklist](CHECKLIST.md) and [final audit](FINAL_AUDIT.md).
