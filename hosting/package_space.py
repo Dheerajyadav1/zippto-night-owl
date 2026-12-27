@@ -1,6 +1,6 @@
 """Build a single-file Streamlit dashboard for a Hugging Face Static Space.
 
-Run python package_space.py, then upload the generated index.html at the
+Run python -m hosting.package_space, then upload the generated index.html at the
 Space root. The browser loads Stlite and Plotly on first visit. The bundled
 data and Python sources are public. Always start with the runtime allowlist.
 """
@@ -10,8 +10,9 @@ import json
 import tomllib
 from zipfile import ZipFile
 
-from package_dashboard import build_archive
 from src.paths import ROOT
+
+from .package_dashboard import build_archive
 
 
 def flatten(settings, prefix=""):

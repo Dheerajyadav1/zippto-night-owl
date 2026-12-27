@@ -14,4 +14,4 @@
 - Assess a smaller footprint in Mumbai. In Hyderabad and Gurugram, verify avoidable costs and service obligations before pausing shifts. Confirm how Finance treats returns. Reversing goods margin on refunded GMV would deepen the loss from ₹21.52 to ₹24.36 per night delivery.
 - Treat four weeks as an operating review. A longer test across comparable service areas is needed to estimate the effect of access on repeat purchases and lifetime contribution.
 
-See [assumptions and supporting tables](../BENCHMARKS.md) and the [experiment analysis](experiment_analysis.md).
+See [assumptions and supporting tables](benchmarks.md) and the [experiment analysis](experiment_analysis.md).

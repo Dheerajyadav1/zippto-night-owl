@@ -82,4 +82,4 @@ Volume lift moves from 36.6% in week one to -0.03% in week eight. The change in 
 | late minus early | margin     | 0.13479   |       -0.38511  |  -0.51989    | n/a        | -0.80429    | -0.23549   | 0.00034007 | Welch        |
 | late minus early | conversion | 0.10525   |       -0.72519  |  -0.83044    | n/a        | -1.1298     | -0.53104   | 5.4642e-08 | Welch        |
 
-Early and late average four weekly outcomes per person, including zero weeks. The final contrast compares each person's late-minus-early change across arms. Conversion uses weekly percent. Relative lift is omitted on these contrasts. See [weekly charts](experiment_charts.html).
+Early and late average four weekly outcomes per person, including zero weeks. The final contrast compares each person's late-minus-early change across arms. Conversion uses weekly percent. Relative lift is omitted on these contrasts. See [weekly results](experiment_weekly.csv).

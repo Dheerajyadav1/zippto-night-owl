@@ -232,6 +232,6 @@ Volume lift moves from {weekly.loc["1", "lift_pct"]:.1f}% in week one to {weekly
 
 {w.to_markdown(index=False, floatfmt=".5g")}
 
-Early and late average four weekly outcomes per person, including zero weeks. The final contrast compares each person's late-minus-early change across arms. Conversion uses weekly percent. Relative lift is omitted on these contrasts. See [weekly charts](experiment_charts.html).
+Early and late average four weekly outcomes per person, including zero weeks. The final contrast compares each person's late-minus-early change across arms. Conversion uses weekly percent. Relative lift is omitted on these contrasts. See [weekly results](experiment_weekly.csv).
 """
     (REP / "experiment_analysis.md").write_text(text.replace(" nan ", " n/a "), encoding="utf8")
